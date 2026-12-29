@@ -5734,8 +5734,1127 @@ function f7Layout(){
 
 new MutationObserver(f7Layout).observe($('m'),{childList:true,subtree:true});
 
+// ===== Friends v5: pati şeridi, gelen kutusu, sosyal sesler =====
+document.head.insertAdjacentHTML('beforeend',`
+<style>
+.f8-banner{position:fixed;z-index:110;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));
+  box-sizing:border-box;max-width:28rem;margin:0 auto;display:flex;align-items:center;gap:8px;
+  padding:10px 12px;border:2px solid #E07A2B;border-radius:999px;background:#FBEED7;color:#4a2c1d;
+  font:800 .88rem/1.35 Nunito,system-ui,sans-serif;text-align:left;animation:f8Drop .25s ease-out}
+.f8-paw{flex:none;display:grid;place-items:center;font-size:1.35rem;color:#C8611B}
+.f8-ic{width:1em;height:1em;fill:currentColor}
+.f8-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.f8-banner button,.f8-sheet button{width:auto;margin:0;font-family:Nunito,system-ui,sans-serif;
+  font-weight:800;color:#4a2c1d;transition:transform .12s}
+.f8-banner button.f8-back,.f8-sheet button.f8-back{flex:none;padding:6px 12px;border:0;
+  border-radius:999px;background:#C8611B;color:#fff;font-size:.8rem}
+.f8-banner button.f8-x{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;
+  background:transparent;font-size:1.2rem}
+
+.y9-head .y9-tools button.f8-open,.y5-head button.f8-open{position:relative;display:inline-flex;
+  align-items:center;gap:4px;width:auto;height:40px;margin:0;padding:0 10px;border-radius:999px;
+  border:1px solid #ecdcc0;background:#FAF5EB;color:#4a2c1d;-webkit-text-fill-color:currentColor;
+  font:800 .8rem Nunito,system-ui,sans-serif}
+.y9-head .y9-tools button.f8-open svg{width:16px;height:16px}
+.f8-count{position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;padding:0 4px;
+  box-sizing:border-box;border-radius:999px;background:#C8611B;color:#fff;-webkit-text-fill-color:#fff;
+  font-size:11px;line-height:18px;text-align:center}
+.f8-count[hidden]{display:none}
+[data-go="friends"]{position:relative}
+[data-go="friends"].f8-dot::after{content:"";position:absolute;top:5px;right:calc(50% - 18px);
+  width:8px;height:8px;border-radius:50%;background:#C8611B}
+
+.f8-sheetback{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;
+  background:#3b251873;animation:f8Fade .18s ease-out}
+.f8-sheet{box-sizing:border-box;width:100%;max-width:30rem;max-height:80dvh;overflow:auto;
+  padding:14px 14px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;
+  background:#fbf6ec;color:#4a2c1d;font-family:Nunito,system-ui,sans-serif;animation:f8Up .22s ease-out}
+.f8-head{display:flex;align-items:center;justify-content:space-between;font-size:1.1rem;font-weight:800}
+.f8-sheet .f8-head button{width:44px;height:44px;padding:0;border:0;border-radius:50%;
+  background:#F6EDD9;font-size:22px}
+.f8-tabs{display:flex;gap:4px;margin:10px 0;padding:4px;border-radius:999px;background:#efe5d3}
+.f8-sheet .f8-tabs button{flex:1;padding:8px;border:0;border-radius:999px;background:transparent}
+.f8-sheet .f8-tabs button.sel{background:#C8611B;color:#fff}
+.f8-row{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;
+  border:1px solid #ecdfc8;border-radius:18px;background:#FAF5EB;text-align:left}
+.f8-row>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.f8-row small{display:block;opacity:1;color:#6f5a4a;font-size:.75rem}
+.f8-tag{flex:none;padding:2px 8px;border-radius:999px;background:#FBEED7;color:#8A4A12;
+  font-size:.72rem;font-weight:800}
+.f8-empty{margin-top:8px;padding:18px;border:2px dashed #dcae72;border-radius:16px;text-align:center}
+
+.f8-float{position:fixed;z-index:120;pointer-events:none;font-size:20px;color:#C8611B;
+  opacity:0;animation:pawFloat .9s ease-out forwards}
+.f8-squish{animation:f8Squish .4s ease-out}
+.f8-banner button:active,.f8-sheet button:active{transform:scale(.95)}
+
+@keyframes pawFloat{
+  0%{opacity:0;transform:translateY(0) scale(.7)}
+  20%{opacity:1}
+  100%{opacity:0;transform:translateY(-58px) scale(1.1) rotate(14deg)}
+}
+@keyframes f8Squish{35%{transform:scale(1.03,.96)}70%{transform:scale(.99,1.01)}}
+@keyframes f8Drop{from{opacity:0;transform:translateY(-20px)}}
+@keyframes f8Fade{from{opacity:0}}
+@keyframes f8Up{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){
+  .f8-banner,.f8-sheetback,.f8-sheet,.f8-squish{animation:none}
+  .f8-float{display:none}
+  .f8-banner button,.f8-sheet button{transition:none}
+}
+</style>`);
+
+// ----- Sosyal sesler -----
+const F8_SOUNDS={
+  poke_send:{wave:'sine',notes:[[260,0,.09,520]]},
+  poke_receive:{wave:'sine',notes:[[880,0,.09],[1175,.09,.09]]},
+  friend_add:{wave:'triangle',notes:[[523,0,.11],[784,.11,.16]]},
+  invite_receive:{wave:'sine',notes:[[784,0,.12],[988,.12,.12],[1319,.24,.22]]}
+};
+let f8Ac=null, f8Pending=null;
+
+function f8Ctx(){
+  try{
+    const C=window.AudioContext || window.webkitAudioContext;
+    if(C && !f8Ac) f8Ac=new C();
+  }catch(e){}
+  return f8Ac;
+}
+function playSocialSound(type){
+  try{
+    if(S.snd===false) return;
+    const ctx=f8Ctx(), sound=F8_SOUNDS[type];
+    if(!ctx || !sound) return;
+    if(ctx.state!=='running'){
+      f8Pending=type;
+      return;
+    }
+    const now=ctx.currentTime+.01;
+    sound.notes.forEach(([freq,start,length,end])=>{
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.type=sound.wave;
+      osc.frequency.setValueAtTime(freq,now+start);
+      if(end) osc.frequency.exponentialRampToValueAtTime(end,now+start+length);
+      gain.gain.setValueAtTime(.0001,now+start);
+      gain.gain.exponentialRampToValueAtTime(.14,now+start+.012);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+start+length);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now+start);
+      osc.stop(now+start+length+.02);
+    });
+  }catch(e){}
+}
+function f8Flush(){
+  if(!f8Pending || f8Ac?.state!=='running') return;
+  const type=f8Pending;
+  f8Pending=null;
+  playSocialSound(type);
+}
+function f8Unlock(){
+  const ctx=f8Ctx();
+  if(!ctx) return;
+  if(ctx.state==='running') return f8Flush();
+  ctx.resume().then(f8Flush).catch(()=>{});
+}
+document.addEventListener('pointerdown',f8Unlock,true);
+document.addEventListener('click',f8Unlock,true);
+
+// ----- Yerel pati kaydı -----
+const F8_KEY='yumai_pokes_log_v1';
+function f8Load(){
+  let o={};
+  try{ o=JSON.parse(safeGet(F8_KEY)) || {}; }catch(e){}
+  return {
+    items:Array.isArray(o.items) ? o.items : [],
+    ids:Array.isArray(o.ids) ? o.ids : [],
+    invites:Array.isArray(o.invites) ? o.invites : [],
+    names:o.names || {},
+    lastSeenAt:Number(o.lastSeenAt) || 0
+  };
+}
+function f8Save(log){
+  log.items=log.items.sort((a,b)=>b.t-a.t).slice(0,30);
+  log.ids=log.ids.slice(-300);
+  safeSet(F8_KEY,JSON.stringify(log));
+}
+function f8Paint(){
+  const log=f8Load();
+  const n=log.items.filter(x=>x.dir==='in' && x.got>log.lastSeenAt).length;
+  y5Nav.querySelector('[data-go="friends"]')?.classList.toggle('f8-dot',n>0);
+  const badge=document.querySelector('.f8-count');
+  if(badge){
+    badge.hidden=!n;
+    if(badge.textContent!==String(n)) badge.textContent=n;
+  }
+}
+
+// ----- Şerit ve animasyon -----
+const F8_PAW=`<svg class="f8-ic" viewBox="0 0 24 24" aria-hidden="true">
+  <circle cx="5" cy="10" r="2.3"/><circle cx="9.5" cy="5.5" r="2.3"/>
+  <circle cx="14.5" cy="5.5" r="2.3"/><circle cx="19" cy="10" r="2.3"/>
+  <path d="M12 11c3 0 6 4 6 6.5 0 3-3.500 2-6 2s-6 1-6-2C6 15 9 11 12 11z"/>
+</svg>`;
+const F8_SENT=[
+  ['You sent your paw!','Patini gönderdin!'],
+  ['You left a sweet paw print!','Tatlı bir pati izi bıraktın!'],
+  ['A fluffy hello is on its way!','Yumak selamı yollandı!'],
+  ['Your paw is on its way!','Patin yola çıktı!']
+];
+let f8Timer=0, f8Btn=null;
+
+function f8Banner(text,code){
+  document.querySelector('.f8-banner')?.remove();
+  clearTimeout(f8Timer);
+  const el=document.createElement('div');
+  el.className='f8-banner';
+  el.setAttribute('role','status');
+  el.innerHTML=`
+    <span class="f8-paw">${F8_PAW}</span>
+    <span class="f8-text">${y6Esc(text)}</span>
+    ${code ? `
+      <button type="button" class="f8-back" data-f8="back" data-code="${y6Esc(code)}">
+        ${y5t('Poke Back','Geri Pati')}
+      </button>
+      <button type="button" class="f8-x" data-f8="hide" aria-label="${y5t('Close','Kapat')}">×</button>
+    ` : ''}`;
+  document.body.append(el);
+  if(!code) f8Timer=setTimeout(()=>el.remove(),2400);
+}
+
+function f8Animate(btn){
+  if(!btn?.isConnected) return;
+  const box=btn.getBoundingClientRect();
+  [0,1].forEach(k=>{
+    const paw=document.createElement('span');
+    paw.className='f8-float';
+    paw.innerHTML=F8_PAW;
+    paw.style.left=`${box.left+box.width/2-18+k*20}px`;
+    paw.style.top=`${box.top-14}px`;
+    paw.style.animationDelay=`${k*.15}s`;
+    document.body.append(paw);
+    setTimeout(()=>paw.remove(),1200);
+  });
+  const card=btn.closest('.y6-card,.f8-row');
+  if(!card) return;
+  card.classList.remove('f8-squish');
+  void card.offsetWidth;
+  card.classList.add('f8-squish');
+  setTimeout(()=>card.classList.remove('f8-squish'),450);
+}
+
+// Pati gönderildi mesajları koyu toast yerine krem şeritte görünür
+const f8Toast=y5Toast;
+try{
+  y5Toast=function(message,...rest){
+    if(F8_SENT.some(pair=>pair.includes(message))) return f8Banner(message);
+    return f8Toast(message,...rest);
+  };
+}catch(e){}
+
+const f8Ok=r=>{
+  const x=Array.isArray(r) ? r[0] : r;
+  return !y6Failed(x) && !x?.error && !/cooldown|unauthorized|not_|fail|error/i.test(y7Status(r));
+};
+
+// ----- Mevcut RPC çağrılarının üstüne dinleyici -----
+const f8Rpc=y6Rpc;
+y6Rpc=async function(fn,body){
+  const data=await f8Rpc(fn,body);
+  try{
+    if(fn==='yumai_send_poke' && f8Ok(data)){
+      const log=f8Load();
+      const code=body.p_to_code;
+      const now=Date.now();
+      log.items.push({id:`out|${code}|${now}`,dir:'out',code,name:log.names[code] || code,t:now});
+      f8Save(log);
+      Y6_TEXT.poked=F8_SENT[Math.floor(Math.random()*F8_SENT.length)];
+      playSocialSound('poke_send');
+      f8Animate(f8Btn);
+    }else if(fn==='yumai_request_friend' && /^(pending|accepted)$/.test(y7Status(data))){
+      playSocialSound('friend_add');
+    }else if(fn==='yumai_respond_friend' && body.p_action==='accept' && f8Ok(data)){
+      playSocialSound('friend_add');
+    }else if(fn==='yumai_get_friendships'){
+      const rows=Array.isArray(data) ? data : (data?.friendships || data?.data);
+      if(Array.isArray(rows)){
+        const log=f8Load();
+        rows.forEach(r=>{ if(r.code && r.name) log.names[r.code]=r.name; });
+        const incoming=rows.filter(r=>r.direction==='incoming').map(r=>r.code);
+        const isNew=incoming.some(code=>!log.invites.includes(code));
+        log.invites=incoming;
+        f8Save(log);
+        if(isNew) playSocialSound('invite_receive');
+      }
+    }
+  }catch(e){
+    console.warn('yumai social',e);
+  }
+  return data;
+};
+
+// ----- Gelen patiler -----
+y6Pokes=async function(){
+  if(!y6On()) return;
+  try{
+    const rows=await y6Rpc('yumai_get_pokes',{
+      p_code:y6Me.friendCode,
+      p_secret:y6Me.deviceSecret
+    });
+    if(!Array.isArray(rows)) return;
+    const log=f8Load();
+    const fresh=[];
+    rows.forEach(r=>{
+      const code=r.code ?? r.from_code;
+      if(!code) return;
+      const id=String(r.id ?? `${code}|${r.created_at}`);
+      if(log.ids.includes(id)) return;
+      const old=(y6Me.lastSeenPokeIds || []).includes(id);
+      const name=r.name || r.from_name || log.names[code] || code;
+      const item={id,dir:'in',code,name,t:Date.parse(r.created_at) || Date.now(),
+        got:old ? 0 : Date.now()};
+      log.names[code]=name;
+      log.ids.push(id);
+      log.items.push(item);
+      if(!old) fresh.push(item);
+    });
+    f8Save(log);
+    f8Paint();
+    if(!fresh.length) return;
+    fresh.sort((a,b)=>b.t-a.t);
+    const first=fresh[0];
+    const others=new Set(fresh.map(x=>x.code)).size-1;
+    f8Banner(others
+      ? y5t(`${first.name} and ${others} more poked you!`,`${first.name} ve ${others} kişi daha sana pati attı!`)
+      : y5t(`${first.name} poked you!`,`${first.name} sana pati attı!`),first.code);
+    playSocialSound('poke_receive');
+  }catch(e){
+    console.warn('yumai pokes',e);
+  }
+};
+
+// ----- Çekmece -----
+function f8Ago(t){
+  const s=Math.max(0,(Date.now()-t)/1000);
+  if(s<60) return y5t('just now','az önce');
+  if(s<3600) return y5t(`${Math.floor(s/60)} min ago`,`${Math.floor(s/60)} dk önce`);
+  if(s<86400) return y5t(`${Math.floor(s/3600)} h ago`,`${Math.floor(s/3600)} sa önce`);
+  return y5t(`${Math.floor(s/86400)} d ago`,`${Math.floor(s/86400)} gün önce`);
+}
+function f8Sheet(tab='in'){
+  document.querySelector('.f8-sheetback')?.remove();
+  const log=f8Load();
+  log.lastSeenAt=Date.now();
+  f8Save(log);
+
+  const groups=new Map();
+  log.items.filter(x=>x.dir===tab).forEach(x=>{
+    const g=groups.get(x.code);
+    if(g) g.n++;
+    else groups.set(x.code,{...x,n:1});
+  });
+  const rows=[...groups.values()].map(g=>{
+    const name=y6Esc(log.names[g.code] || g.name);
+    if(tab==='in'){
+      return `
+        <div class="f8-row">
+          <span><b>${name}</b><small>${f8Ago(g.t)} · ${y5t(`${g.n} poke(s)`,`${g.n} kez pati`)}</small></span>
+          <button type="button" class="f8-back" data-f8="back" data-code="${y6Esc(g.code)}">
+            ${y5t('Poke Back','Geri Pati')}
+          </button>
+        </div>`;
+    }
+    const received=log.items.filter(x=>x.dir==='in' && x.code===g.code).length;
+    const mutual=Math.min(g.n,received);
+    return `
+      <div class="f8-row">
+        <span><b>${name}</b><small>${f8Ago(g.t)} · ${y5t(`${g.n} sent`,`${g.n} gönderildi`)}</small></span>
+        ${mutual ? `<span class="f8-tag">${y5t(`${mutual}x mutual!`,`${mutual}x karşılıklı!`)}</span>` : ''}
+      </div>`;
+  }).join('');
+
+  const tabButton=(id,label)=>
+    `<button type="button" class="${tab===id ? 'sel' : ''}" data-f8="tab" data-tab="${id}">${label}</button>`;
+  document.body.insertAdjacentHTML('beforeend',`
+    <div class="f8-sheetback">
+      <div class="f8-sheet" role="dialog" aria-modal="true" aria-label="${y5t('Pokes','Patiler')}">
+        <div class="f8-head">
+          <span>${y5t('Pokes','Patiler')}</span>
+          <button type="button" data-f8="close" aria-label="${y5t('Close','Kapat')}">×</button>
+        </div>
+        <div class="f8-tabs">
+          ${tabButton('in',y5t('Received','Gelen'))}
+          ${tabButton('out',y5t('Sent','Gönderilen'))}
+        </div>
+        ${rows || `<div class="f8-empty">${y5t('No pokes yet','Henüz pati yok')}</div>`}
+      </div>
+    </div>`);
+  f8Paint();
+}
+const f8Close=()=>document.querySelector('.f8-sheetback')?.remove();
+
+async function f8PokeBack(btn){
+  btn.disabled=true;
+  f8Btn=btn;
+  try{
+    const r=await y6Rpc('yumai_send_poke',{
+      p_from_code:y6Me.friendCode,
+      p_from_secret:y6Me.deviceSecret,
+      p_to_code:btn.dataset.code,
+      p_ignore_cooldown:devUnlimitedPoke()
+    });
+    if(f8Ok(r)) y5Toast(y6t('poked'));
+    else if(/cooldown/i.test(y7Status(r))) y5Toast(y6t('cool'));
+    else y5Toast(y6t(y7Status(r)==='unauthorized' ? 'unauth' : 'net'));
+  }catch(e){
+    y5Toast(y6t(/cooldown/i.test(e.message) ? 'cool' : 'net'));
+  }
+  btn.disabled=false;
+}
+
+document.addEventListener('click',e=>{
+  const poke=e.target.closest('[data-act="poke"]');
+  if(poke) f8Btn=poke;
+},true);
+
+document.addEventListener('click',e=>{
+  if(e.target.classList?.contains('f8-sheetback')) return f8Close();
+  const b=e.target.closest('[data-f8]');
+  if(!b) return;
+  const action=b.dataset.f8;
+  if(action==='open') f8Sheet();
+  else if(action==='close') f8Close();
+  else if(action==='tab') f8Sheet(b.dataset.tab);
+  else if(action==='hide') b.closest('.f8-banner').remove();
+  else if(action==='back') f8PokeBack(b);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') f8Close();
+});
+
+// ----- Üst buton ve alt menü noktası -----
+function f8Header(){
+  if(!$('y6list') || $('m').querySelector('.f8-open')) return;
+  const host=$('m').querySelector('.y9-tools') || $('m').querySelector('.y5-head');
+  if(!host) return;
+  host.insertAdjacentHTML('afterbegin',`
+    <button type="button" class="f8-open" data-f8="open">
+      ${F8_PAW}<span>${y5t('Pokes','Patiler')}</span><span class="f8-count" hidden></span>
+    </button>`);
+  f8Paint();
+}
+new MutationObserver(f8Header).observe($('m'),{childList:true,subtree:true});
+new MutationObserver(f8Paint).observe(y5Nav,{childList:true});
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible') y6Pokes();
+});
+
+// ===== Friends v6: Asenkron Düello (8 soru) =====
+document.head.insertAdjacentHTML('beforeend',`
+<style>
+.f9-ov{position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;
+  background:#fbf6ec;color:#4a2c1d;font-family:Nunito,system-ui,sans-serif;
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  animation:f9In .2s ease-out}
+.f9-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
+.f9-clock{padding:4px 10px;border-radius:999px;background:#FBEED7;color:#8A4A12;
+  font-variant-numeric:tabular-nums}
+.f9-bar{height:8px;margin:10px 0 4px;border-radius:999px;background:#efe5d3;overflow:hidden}
+.f9-bar i{display:block;height:100%;width:100%;border-radius:999px;background:#C8611B;
+  transform-origin:left center;transition:transform .25s ease-out}
+.f9-q{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:8px 0}
+.f9-prompt{font-size:1.35rem;font-weight:800;line-height:1.3;text-align:center;overflow-wrap:anywhere}
+.f9-sub{font-size:.85rem;font-weight:700;color:#6f5a4a;text-align:center}
+.f9-opts{display:flex;flex-direction:column;gap:8px}
+.f9-ov button{width:100%;margin:0;padding:14px 16px;border:2px solid #ecdfc8;border-radius:16px;
+  background:#FAF5EB;color:#4a2c1d;-webkit-text-fill-color:currentColor;text-align:left;
+  font:800 1rem/1.3 Nunito,system-ui,sans-serif;transition:transform .12s}
+.f9-ov button:active{transform:scale(.98)}
+.f9-ov button.ok{border-color:#2f7d5c;background:#e8f5ee;color:#1f5c42;-webkit-text-fill-color:#1f5c42}
+.f9-ov button.no{border-color:#c2543f;background:#fbeae5;color:#8f3626;-webkit-text-fill-color:#8f3626}
+.f9-ov button.mid{border-color:#8a97a8;background:#eef1f5;color:#4a5568;-webkit-text-fill-color:#4a5568}
+.f9-ov button.skip{margin-top:6px;text-align:center;border-color:#8a97a8;background:#eef1f5;
+  color:#4a5568;-webkit-text-fill-color:#4a5568}
+.f9-ov button.pri{border-color:#C8611B;background:#C8611B;color:#fff;-webkit-text-fill-color:#fff;
+  text-align:center}
+.f9-end{display:flex;flex-direction:column;gap:10px;text-align:center}
+.f9-big{font-size:2rem;font-weight:800}
+.f9-msg{font-size:.95rem;font-weight:700;color:#6f5a4a}
+
+.f9-sheetback{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;
+  background:#3b251873;animation:f8Fade .18s ease-out}
+.f9-sheet{box-sizing:border-box;width:100%;max-width:30rem;max-height:80dvh;overflow:auto;
+  padding:14px 14px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;
+  background:#fbf6ec;color:#4a2c1d;font-family:Nunito,system-ui,sans-serif;animation:f8Up .22s ease-out}
+.f9-head{display:flex;align-items:center;justify-content:space-between;font-size:1.1rem;font-weight:800}
+.f9-sheet .f9-head button{width:44px;height:44px;padding:0;border:0;border-radius:50%;
+  background:#F6EDD9;color:#4a2c1d;font-size:22px}
+.f9-row{margin-top:8px;padding:10px 12px;border:1px solid #ecdfc8;border-radius:18px;background:#FAF5EB}
+.f9-row b{font-weight:800}
+.f9-row small{display:block;color:#6f5a4a;font-size:.75rem;font-weight:700;overflow-wrap:anywhere}
+.f9-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:nowrap}
+.f9-sheet .f9-acts button{flex:1;width:auto;margin:0;padding:8px 6px;border:0;border-radius:999px;
+  background:#C8611B;color:#fff;-webkit-text-fill-color:#fff;
+  font:800 .78rem Nunito,system-ui,sans-serif;transition:transform .12s}
+.f9-sheet .f9-acts button.ghost{background:#efe5d3;color:#4a2c1d;-webkit-text-fill-color:#4a2c1d}
+.f9-sheet .f9-acts button:active{transform:scale(.96)}
+.f9-tag{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;background:#FBEED7;
+  color:#8A4A12;font-size:.72rem;font-weight:800}
+.f9-tag.win{background:#e8f5ee;color:#1f5c42}
+.f9-tag.lose{background:#fbeae5;color:#8f3626}
+.f9-empty{margin-top:8px;padding:18px;border:2px dashed #dcae72;border-radius:16px;
+  text-align:center;font-weight:700}
+
+.y9-head .y9-tools button.f9-open,.y5-head button.f9-open{position:relative;display:inline-flex;
+  align-items:center;gap:4px;width:auto;height:40px;margin:0;padding:0 10px;border-radius:999px;
+  border:1px solid #ecdcc0;background:#FAF5EB;color:#4a2c1d;-webkit-text-fill-color:currentColor;
+  font:800 .8rem Nunito,system-ui,sans-serif}
+.y9-head .y9-tools button.f9-open svg{width:16px;height:16px;fill:currentColor}
+.f9-count{position:absolute;top:-6px;right:-4px;min-width:18px;height:18px;padding:0 4px;
+  box-sizing:border-box;border-radius:999px;background:#C8611B;color:#fff;-webkit-text-fill-color:#fff;
+  font-size:11px;line-height:18px;text-align:center}
+.f9-count[hidden]{display:none}
+[data-go="friends"].f9-dot::after{content:"";position:absolute;top:5px;right:calc(50% - 18px);
+  width:8px;height:8px;border-radius:50%;background:#C8611B}
+
+.f9-duel{flex:none;display:inline-flex;align-items:center;gap:4px;width:auto;margin:0;
+  padding:8px 10px;border:1px solid #ecdcc0;border-radius:999px;background:#FAF5EB;color:#4a2c1d;
+  -webkit-text-fill-color:currentColor;font:800 .75rem Nunito,system-ui,sans-serif;
+  transition:transform .12s}
+.f9-duel svg{width:14px;height:14px;fill:currentColor}
+.f9-duel:active{transform:scale(.95)}
+
+@keyframes f9In{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){
+  .f9-ov,.f9-sheetback,.f9-sheet{animation:none}
+  .f9-ov button,.f9-sheet .f9-acts button,.f9-duel{transition:none}
+  .f9-bar i{transition:none}
+}
+</style>`);
+
+// ----- Yeni sosyal sesler -----
+if(typeof F8_SOUNDS==='object' && F8_SOUNDS){
+  F8_SOUNDS.duel_win={wave:'triangle',notes:[[659,0,.11],[880,.11,.11],[1319,.22,.24]]};
+  F8_SOUNDS.duel_end={wave:'sine',notes:[[523,0,.14],[392,.14,.22]]};
+}
+
+const F9_SWORD=`<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>
+</svg>`;
+
+// ----- Supabase istemcisi (isim tahmin etmeden bul) -----
+let f9SbCache=null;
+function f9Sb(){
+  if(f9SbCache) return f9SbCache;
+  try{
+    const cands=[window.sb,window.supabaseClient,window.supabase,window.y6sb,window.db,window.client];
+    for(const c of cands){
+      if(c && typeof c.from==='function'){ f9SbCache=c; return c; }
+    }
+    for(const k of Object.keys(window)){
+      let v;
+      try{ v=window[k]; }catch(e){ continue; }
+      if(v && typeof v==='object' && typeof v.from==='function' && (v.rest || v.auth)){
+        f9SbCache=v;
+        return v;
+      }
+    }
+  }catch(e){}
+  return null;
+}
+
+// ----- Ana kelime havuzu (özel kelimeler hariç) -----
+let f9PoolCache=null;
+function f9CustomSet(){
+  const s=new Set();
+  try{
+    const arr=JSON.parse(safeGet('yumai_custom_words_v1')||'[]');
+    (Array.isArray(arr)?arr:[]).forEach(w=>{
+      const k=(w.en||w.word||w.english||'').toString().trim().toLowerCase();
+      if(k) s.add(k);
+    });
+  }catch(e){}
+  return s;
+}
+function f9Pool(){
+  if(f9PoolCache) return f9PoolCache;
+  const custom=f9CustomSet();
+  let best=null, bestScore=0;
+  try{
+    Object.keys(window).forEach(k=>{
+      let v;
+      try{ v=window[k]; }catch(e){ return; }
+      if(!Array.isArray(v) || v.length<20) return;
+      const s=v[0];
+      if(!s || typeof s!=='object') return;
+      const en=s.en||s.word||s.english;
+      const tr=s.tr||s.meaning||s.turkish;
+      if(typeof en!=='string' || typeof tr!=='string') return;
+      const exact=(typeof s.en==='string' && typeof s.tr==='string');
+      const score=v.length*(exact?2:1);
+      if(score>bestScore){ bestScore=score; best=v; }
+    });
+  }catch(e){}
+  const out=[];
+  (best||[]).forEach(w=>{
+    const en=(w.en||w.word||w.english||'').toString().trim();
+    const tr=(w.tr||w.meaning||w.turkish||'').toString().trim();
+    if(!en || !tr) return;
+    if(custom.has(en.toLowerCase())) return;
+    const def=(w.def||w.definition||w.enDef||w.definitionEn||'').toString().trim();
+    out.push({en,tr,def});
+  });
+  f9PoolCache=out;
+  return out;
+}
+
+// ----- Deterministik RNG -----
+function hashSeed(str){
+  let h=2166136261>>>0;
+  const s=String(str);
+  for(let i=0;i<s.length;i++){
+    h^=s.charCodeAt(i);
+    h=Math.imul(h,16777619)>>>0;
+  }
+  return h>>>0;
+}
+function mulberry32(a){
+  return function(){
+    a=(a+0x6D2B79F5)>>>0;
+    let t=a;
+    t=Math.imul(t^(t>>>15),t|1);
+    t^=t+Math.imul(t^(t>>>7),t|61);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function f9Shuffle(arr,rng){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(rng()*(i+1));
+    const t=a[i];
+    a[i]=a[j];
+    a[j]=t;
+  }
+  return a;
+}
+function f9Build(seed){
+  const pool=f9Pool();
+  if(pool.length<8) return [];
+  const rng=mulberry32(hashSeed(seed));
+  const idx=f9Shuffle(pool.map((_,i)=>i),rng).slice(0,8);
+  const qs=[];
+  idx.forEach(pi=>{
+    const w=pool[pi];
+    const useDef=!!w.def && rng()<0.5;
+    const key=useDef ? 'en' : 'tr';
+    const correct=useDef ? w.en : w.tr;
+    const opts=[correct];
+    const used=new Set([correct.toLowerCase()]);
+    let guard=0;
+    while(opts.length<4 && guard<200){
+      guard++;
+      const d=pool[Math.floor(rng()*pool.length)];
+      const val=d[key];
+      if(!val) continue;
+      const low=val.toLowerCase();
+      if(used.has(low)) continue;
+      used.add(low);
+      opts.push(val);
+    }
+    qs.push({
+      prompt: useDef ? w.def : w.en,
+      sub: useDef
+        ? y5t('Which word matches this definition?','Bu tanım hangi kelimeye ait?')
+        : y5t('What is the Turkish meaning?','Türkçe anlamı nedir?'),
+      options: f9Shuffle(opts,rng),
+      answer: correct
+    });
+  });
+  return qs;
+}
+
+// ----- Supabase işlemleri -----
+async function f9Insert(payload){
+  const sb=f9Sb();
+  if(!sb) return false;
+  try{
+    const {error}=await sb.from('yumai_duels').insert(payload);
+    if(error){ console.warn('yumai duel insert',error); return false; }
+    return true;
+  }catch(e){
+    console.warn('yumai duel insert',e);
+    return false;
+  }
+}
+async function f9Update(id,patch){
+  const sb=f9Sb();
+  if(!sb) return false;
+  try{
+    const {error}=await sb.from('yumai_duels').update(patch).eq('id',id);
+    if(error){ console.warn('yumai duel update',error); return false; }
+    return true;
+  }catch(e){
+    console.warn('yumai duel update',e);
+    return false;
+  }
+}
+async function f9Fetch(){
+  const sb=f9Sb();
+  const me=y6Me?.friendCode;
+  if(!sb || !me) return [];
+  try{
+    const {data,error}=await sb.from('yumai_duels').select('*')
+      .or(`from_code.eq.${me},to_code.eq.${me}`)
+      .order('created_at',{ascending:false})
+      .limit(15);
+    if(error){ console.warn('yumai duel fetch',error); return []; }
+    return Array.isArray(data)?data:[];
+  }catch(e){
+    console.warn('yumai duel fetch',e);
+    return [];
+  }
+}
+
+// ----- Kazanan ve XP -----
+function f9Winner(row){
+  const cs=Number(row.challenger_score)||0, os=Number(row.opponent_score)||0;
+  const ct=Number(row.challenger_time_sec)||0, ot=Number(row.opponent_time_sec)||0;
+  if(cs!==os) return cs>os ? 'from' : 'to';
+  if(ct!==ot) return ct<ot ? 'from' : 'to';
+  return 'tie';
+}
+const F9_XP_KEY='yumai_duel_xp_v1';
+function f9XpDone(id){
+  try{
+    const arr=JSON.parse(safeGet(F9_XP_KEY)||'[]');
+    return Array.isArray(arr) && arr.includes(String(id));
+  }catch(e){
+    return false;
+  }
+}
+function f9GrantXp(id){
+  if(!id || f9XpDone(id)) return false;
+  let ok=false;
+  try{
+    const fns=[window.addXp,window.addXP,window.grantXp,window.awardXp,window.y6AddXp];
+    for(const fn of fns){
+      if(typeof fn==='function'){ fn(15); ok=true; break; }
+    }
+  }catch(e){}
+  try{
+    const arr=JSON.parse(safeGet(F9_XP_KEY)||'[]');
+    const next=Array.isArray(arr)?arr:[];
+    next.push(String(id));
+    safeSet(F9_XP_KEY,JSON.stringify(next.slice(-100)));
+  }catch(e){}
+  return ok;
+}
+
+// ----- Düello quizi -----
+let f9State=null;
+function f9Fmt(sec){
+  const s=Math.max(0,Math.round(sec));
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+function f9NewSeed(){
+  return Math.random().toString(36).slice(2,10);
+}
+function f9CloseQuiz(){
+  if(f9State?.timer) clearInterval(f9State.timer);
+  document.querySelector('.f9-ov')?.remove();
+  f9State=null;
+}
+function f9Start(cfg){
+  f9CloseQuiz();
+  const qs=f9Build(cfg.seed);
+  if(!qs.length){
+    y5Toast(y5t('Not enough words for a duel','Düello için yeterli kelime yok'));
+    return;
+  }
+  const ov=document.createElement('div');
+  ov.className='f9-ov';
+  ov.innerHTML=`
+    <div class="f9-top">
+      <span class="f9-clock">0:00</span>
+      <span>1/${qs.length}</span>
+    </div>
+    <div class="f9-bar"><i style="transform:scaleX(0)"></i></div>
+    <div class="f9-q"></div>`;
+  document.body.append(ov);
+  f9State={cfg,qs,i:0,score:0,t0:performance.now(),locked:false,timer:0,ov};
+  f9State.timer=setInterval(()=>{
+    const c=ov.querySelector('.f9-clock');
+    if(c) c.textContent=f9Fmt((performance.now()-f9State.t0)/1000);
+  },250);
+  f9Render();
+}
+function f9Render(){
+  const st=f9State;
+  if(!st) return;
+  const q=st.qs[st.i];
+  const box=st.ov.querySelector('.f9-q');
+  st.ov.querySelector('.f9-top span:last-child').textContent=`${st.i+1}/${st.qs.length}`;
+  st.ov.querySelector('.f9-bar i').style.transform=`scaleX(${st.i/st.qs.length})`;
+  box.innerHTML=`
+    <div class="f9-prompt">${y6Esc(q.prompt)}</div>
+    <div class="f9-sub">${y6Esc(q.sub)}</div>
+    <div class="f9-opts">
+      ${q.options.map((o,k)=>`<button type="button" data-f9opt="${k}">${y6Esc(o)}</button>`).join('')}
+    </div>
+    <button type="button" class="skip" data-f9skip="1">${y5t('Skip','Bilmiyorum')}</button>`;
+  st.locked=false;
+}
+function f9Answer(btn,val){
+  const st=f9State;
+  if(!st || st.locked) return;
+  st.locked=true;
+  const q=st.qs[st.i];
+  if(val!==null && val===q.answer) st.score++;
+  st.ov.querySelectorAll('[data-f9opt]').forEach(b=>{
+    const v=q.options[Number(b.dataset.f9opt)];
+    if(v===q.answer) b.classList.add('ok');
+    else if(b===btn) b.classList.add('no');
+    b.disabled=true;
+  });
+  if(btn && val===null) btn.classList.add('mid');
+  const skip=st.ov.querySelector('[data-f9skip]');
+  if(skip) skip.disabled=true;
+  setTimeout(()=>{
+    if(!f9State) return;
+    st.i++;
+    if(st.i>=st.qs.length) f9Finish();
+    else f9Render();
+  },600);
+}
+async function f9Finish(){
+  const st=f9State;
+  if(!st) return;
+  clearInterval(st.timer);
+  const sec=Math.max(1,Math.round((performance.now()-st.t0)/1000));
+  const score=st.score;
+  const total=st.qs.length;
+  const cfg=st.cfg;
+  const box=st.ov.querySelector('.f9-q');
+  st.ov.querySelector('.f9-bar i').style.transform='scaleX(1)';
+  box.innerHTML=`
+    <div class="f9-end">
+      <div class="f9-big">${score}/${total}</div>
+      <div class="f9-msg">${y5t(`Time: ${sec}s`,`Süre: ${sec}s`)}</div>
+      <div class="f9-msg" data-f9msg="1">${y5t('Saving...','Kaydediliyor...')}</div>
+      <button type="button" class="pri" data-f9close="1">${y5t('Close','Kapat')}</button>
+    </div>`;
+  const msg=box.querySelector('[data-f9msg]');
+  if(cfg.mode==='new'){
+    const ok=await f9Insert({
+      from_code:y6Me.friendCode,
+      from_name:y6Me.name||y6Me.friendCode,
+      to_code:cfg.code,
+      to_name:cfg.name||cfg.code,
+      seed:cfg.seed,
+      question_count:total,
+      challenger_score:score,
+      challenger_time_sec:sec,
+      status:'pending'
+    });
+    if(ok){
+      msg.textContent=y5t('Duel sent!','Düello gönderildi!');
+      playSocialSound('invite_receive');
+    }else{
+      msg.textContent=y5t('Could not send the duel. Check your connection.','Düello gönderilemedi. Bağlantını kontrol et.');
+    }
+    return;
+  }
+  const row=cfg.row;
+  const ok=await f9Update(row.id,{
+    opponent_score:score,
+    opponent_time_sec:sec,
+    status:'completed',
+    completed_at:new Date().toISOString()
+  });
+  if(!ok){
+    msg.textContent=y5t('Could not save the result.','Sonuç kaydedilemedi.');
+    return;
+  }
+  const merged={...row,opponent_score:score,opponent_time_sec:sec,status:'completed'};
+  const w=f9Winner(merged);
+  const meIsTo=merged.to_code===y6Me.friendCode;
+  const meWon=w==='tie' ? null : ((w==='to')===meIsTo);
+  const qn=Number(merged.question_count)||total;
+  const cs=Number(merged.challenger_score)||0;
+  const ct=Number(merged.challenger_time_sec)||0;
+  const otherCode=meIsTo ? merged.from_code : merged.to_code;
+  const otherName=meIsTo ? (merged.from_name||merged.from_code) : (merged.to_name||merged.to_code);
+  box.innerHTML=`
+    <div class="f9-end">
+      <div class="f9-big">${meWon===null ? y5t('Draw','Berabere') : (meWon ? y5t('You win!','Kazandın!') : y5t('You lost','Kaybettin'))}</div>
+      <div class="f9-msg">${y6Esc(merged.from_name||merged.from_code)}: ${cs}/${qn} · ${ct}s</div>
+      <div class="f9-msg">${y6Esc(merged.to_name||merged.to_code)}: ${score}/${qn} · ${sec}s</div>
+      ${meWon ? '<div class="f9-msg">+15 XP</div>' : ''}
+      <button type="button" class="pri" data-f9="rematch" data-code="${y6Esc(otherCode)}" data-name="${y6Esc(otherName)}">${y5t('Rematch','Rövanş')}</button>
+      <button type="button" data-f9close="1">${y5t('Close','Kapat')}</button>
+    </div>`;
+  playSocialSound(meWon ? 'duel_win' : 'duel_end');
+  if(meWon) f9GrantXp(merged.id);
+  f9Refresh();
+}
+
+// ----- Düellolar çekmecesi -----
+let f9Rows=[];
+const F9_SEEN='yumai_duels_seen_v1';
+const F9_NOTIFIED='yumai_duels_notified_v1';
+function f9ReadList(key){
+  try{
+    const a=JSON.parse(safeGet(key)||'[]');
+    return Array.isArray(a)?a:[];
+  }catch(e){
+    return [];
+  }
+}
+function f9WriteList(key,arr){
+  try{ safeSet(key,JSON.stringify(arr.slice(-200))); }catch(e){}
+}
+function f9Paint(){
+  const me=y6Me?.friendCode||'';
+  const seen=f9ReadList(F9_SEEN);
+  const pending=f9Rows.filter(r=>r.to_code===me && r.status==='pending');
+  const n=pending.filter(r=>!seen.includes(String(r.id))).length;
+  const badge=document.querySelector('.f9-count');
+  if(badge){
+    badge.hidden=!n;
+    if(badge.textContent!==String(n)) badge.textContent=n;
+  }
+  y5Nav.querySelector('[data-go="friends"]')?.classList.toggle('f9-dot',n>0);
+}
+function f9MarkSeen(){
+  const me=y6Me?.friendCode||'';
+  const ids=f9Rows.filter(r=>r.to_code===me && r.status==='pending').map(r=>String(r.id));
+  if(!ids.length) return;
+  const next=[...new Set([...f9ReadList(F9_SEEN),...ids])];
+  f9WriteList(F9_SEEN,next);
+  f9Paint();
+}
+async function f9Refresh(){
+  if(typeof y6On!=='function' || !y6On()) return;
+  if(!y6Me?.friendCode) return;
+  f9Rows=await f9Fetch();
+  f9Paint();
+  const me=y6Me.friendCode;
+  const notified=f9ReadList(F9_NOTIFIED);
+  const fresh=f9Rows.filter(r=>r.to_code===me && r.status==='pending' && !notified.includes(String(r.id)));
+  if(fresh.length){
+    f9WriteList(F9_NOTIFIED,[...notified,...fresh.map(r=>String(r.id))]);
+    playSocialSound('invite_receive');
+  }
+}
+function f9PaintSheet(){
+  const host=document.querySelector('[data-f9list]');
+  if(!host) return;
+  const me=y6Me?.friendCode||'';
+  if(!f9Rows.length){
+    host.innerHTML=`<div class="f9-empty">${y5t('No duels yet','Henüz düello yok')}</div>`;
+    return;
+  }
+  host.innerHTML=f9Rows.map(r=>{
+    const incoming=r.to_code===me;
+    const other=incoming ? (r.from_name||r.from_code) : (r.to_name||r.to_code);
+    const qn=Number(r.question_count)||8;
+    const cs=Number(r.challenger_score)||0;
+    const os=Number(r.opponent_score)||0;
+    const ct=Number(r.challenger_time_sec)||0;
+    const ot=Number(r.opponent_time_sec)||0;
+    let tag='', acts='', line='';
+    if(r.status==='pending'){
+      tag=`<span class="f9-tag">${incoming ? y5t('Waiting for you','Seni bekliyor') : y5t('Waiting for reply','Yanıt bekliyor')}</span>`;
+      line=incoming
+        ? `${y6Esc(r.from_name||r.from_code)}: ${cs}/${qn} · ${ct}s`
+        : `${y6Esc(r.to_name||r.to_code)} ${y5t('has not played yet','henüz oynamadı')}`;
+      if(incoming){
+        acts=`<div class="f9-acts">
+          <button type="button" data-f9="accept" data-id="${y6Esc(r.id)}">${y5t('Accept','Kabul Et')}</button>
+          <button type="button" class="ghost" data-f9="decline" data-id="${y6Esc(r.id)}">${y5t('Decline','Reddet')}</button>
+        </div>`;
+      }
+    }else if(r.status==='completed'){
+      const w=f9Winner(r);
+      const meWon=w==='tie' ? null : ((w==='to')===incoming);
+      tag=`<span class="f9-tag ${meWon===null?'':(meWon?'win':'lose')}">${meWon===null ? y5t('Draw','Berabere') : (meWon ? y5t('You won','Kazandın') : y5t('You lost','Kaybettin'))}</span>`;
+      line=`${y6Esc(r.from_name||r.from_code)}: ${cs}/${qn} · ${ct}s &nbsp;vs&nbsp; ${y6Esc(r.to_name||r.to_code)}: ${os}/${qn} · ${ot}s`;
+      acts=`<div class="f9-acts">
+        <button type="button" data-f9="rematch" data-code="${y6Esc(incoming?r.from_code:r.to_code)}" data-name="${y6Esc(other)}">${y5t('Rematch','Rövanş')}</button>
+      </div>`;
+    }else{
+      tag=`<span class="f9-tag lose">${y5t('Declined','Reddedildi')}</span>`;
+      line=y6Esc(other);
+    }
+    return `<div class="f9-row">
+      <b>${y6Esc(other)}</b>
+      <small>${line}</small>
+      ${tag}
+      ${acts}
+    </div>`;
+  }).join('');
+}
+async function f9Sheet(){
+  document.querySelector('.f9-sheetback')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`
+    <div class="f9-sheetback">
+      <div class="f9-sheet" role="dialog" aria-modal="true" aria-label="${y5t('Duels','Düellolar')}">
+        <div class="f9-head">
+          <span>${y5t('Duels','Düellolar')}</span>
+          <button type="button" data-f9="close" aria-label="${y5t('Close','Kapat')}">×</button>
+        </div>
+        <div data-f9list="1"><div class="f9-empty">${y5t('Loading...','Yükleniyor...')}</div></div>
+      </div>
+    </div>`);
+  f9Rows=await f9Fetch();
+  f9PaintSheet();
+  f9MarkSeen();
+}
+function f9Accept(id){
+  const row=f9Rows.find(r=>String(r.id)===String(id));
+  if(!row) return;
+  document.querySelector('.f9-sheetback')?.remove();
+  f9Start({seed:row.seed,mode:'accept',row});
+}
+async function f9Decline(id){
+  const ok=await f9Update(id,{status:'declined'});
+  if(!ok) y5Toast(y5t('Could not decline','Reddedilemedi'));
+  f9Rows=await f9Fetch();
+  f9PaintSheet();
+  f9Paint();
+}
+
+// ----- Arkadaş kartına Düello butonu -----
+function f9CardInfo(poke){
+  const card=poke.closest('.y6-card') || poke.parentElement?.parentElement || poke.parentElement;
+  const d=poke.dataset || {};
+  let code=d.code || d.to || d.friend || d.friendCode || d.target || d.id || '';
+  let name=d.name || d.friendName || '';
+  if(card){
+    const cd=card.dataset || {};
+    if(!code) code=cd.code || cd.friend || cd.friendCode || '';
+    if(!name) name=cd.name || cd.friendName || '';
+    if(!name){
+      const b=card.querySelector('b,strong,.y6-name,.name');
+      if(b) name=b.textContent.trim();
+    }
+    if(!code){
+      const m=(card.textContent||'').match(/\b[A-Z0-9]{6,10}\b/);
+      if(m) code=m[0];
+    }
+  }
+  return {code,name,card};
+}
+function f9RowOf(poke){
+  const el=poke.parentElement;
+  if(!el) return null;
+  if(el.querySelectorAll('button').length>=2) return el;
+  const up=el.parentElement;
+  if(up && up.querySelectorAll('button').length>=2 && up.querySelectorAll('button').length<=4) return up;
+  return el;
+}
+function f9Cards(){
+  if(!$('y6list')) return;
+  $('m').querySelectorAll('[data-act="poke"]').forEach(poke=>{
+    const row=f9RowOf(poke);
+    if(!row || row.querySelector('.f9-duel')) return;
+    try{
+      const cs=getComputedStyle(row);
+      if(!/flex/.test(cs.display)) row.style.display='flex';
+      row.style.flexWrap='nowrap';
+      row.style.gap='6px';
+      row.style.alignItems='center';
+    }catch(e){}
+    const info=f9CardInfo(poke);
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='f9-duel';
+    btn.dataset.f9duel='1';
+    btn.dataset.code=info.code;
+    btn.dataset.name=info.name;
+    btn.innerHTML=`${F9_SWORD}<span>${y5t('Duel','Düello')}</span>`;
+    row.insertBefore(btn,poke);
+  });
+  if(Date.now()-f9Last>8000){
+    f9Last=Date.now();
+    f9Refresh();
+  }
+}
+let f9Last=0;
+
+// ----- Üst bar butonu -----
+function f9Header(){
+  if(!$('y6list') || $('m').querySelector('.f9-open')) return;
+  const host=$('m').querySelector('.y9-tools') || $('m').querySelector('.y5-head');
+  if(!host) return;
+  host.insertAdjacentHTML('afterbegin',`
+    <button type="button" class="f9-open" data-f9="open">
+      ${F9_SWORD}<span>${y5t('Duels','Düellolar')}</span><span class="f9-count" hidden></span>
+    </button>`);
+  f9Paint();
+}
+
+// ----- Tıklama yönetimi -----
+document.addEventListener('click',e=>{
+  if(e.target.classList?.contains('f9-sheetback')){ e.target.remove(); return; }
+
+  const b=e.target.closest('[data-f9]');
+  if(b){
+    const act=b.dataset.f9;
+    if(act==='open'){ f9Sheet(); return; }
+    if(act==='close'){ b.closest('.f9-sheetback')?.remove(); return; }
+    if(act==='accept'){ f9Accept(b.dataset.id); return; }
+    if(act==='decline'){ f9Decline(b.dataset.id); return; }
+    if(act==='rematch'){
+      f9CloseQuiz();
+      f9Start({seed:f9NewSeed(),mode:'new',code:b.dataset.code,name:b.dataset.name});
+      return;
+    }
+  }
+
+  const opt=e.target.closest('[data-f9opt]');
+  if(opt && f9State){
+    const q=f9State.qs[f9State.i];
+    f9Answer(opt,q.options[Number(opt.dataset.f9opt)]);
+    return;
+  }
+  const skip=e.target.closest('[data-f9skip]');
+  if(skip){ f9Answer(skip,null); return; }
+
+  if(e.target.closest('[data-f9close]')){ f9CloseQuiz(); return; }
+
+  const duel=e.target.closest('[data-f9duel]');
+  if(duel){
+    const info=f9CardInfo(duel);
+    if(!info.code){
+      y5Toast(y5t('Friend code not found','Arkadaş kodu bulunamadı'));
+      return;
+    }
+    f9Start({seed:f9NewSeed(),mode:'new',code:info.code,name:info.name});
+    return;
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    document.querySelector('.f9-sheetback')?.remove();
+    f9CloseQuiz();
+  }
+});
+
+new MutationObserver(f9Header).observe($('m'),{childList:true,subtree:true});
+new MutationObserver(f9Cards).observe($('m'),{childList:true,subtree:true});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible') f9Refresh();
+});
+
 home();
 y6Sync();
+f8Paint();
+y6Pokes();
+f9Header();
+f9Cards();
+f9Refresh();
 </script><script>
 (()=>{
   const MOODS=['normal','blink','wink','happy','surprised'];
