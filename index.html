@@ -6153,23 +6153,28 @@ document.addEventListener('visibilitychange',()=>{
 // ===== Friends v6: Asenkron Düello (8 soru) =====
 document.head.insertAdjacentHTML('beforeend',`
 <style>
-.f9-ov{position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;
+.f9-ov{position:fixed;inset:0;z-index:130;overflow-y:auto;-webkit-overflow-scrolling:touch;
   background:#fbf6ec;color:#4a2c1d;font-family:Nunito,system-ui,sans-serif;
-  padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
   animation:f9In .2s ease-out}
+.f9-in{max-width:480px;width:100%;min-height:100%;margin:0 auto;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+  box-sizing:border-box;display:flex;flex-direction:column}
 .f9-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
 .f9-clock{padding:4px 10px;border-radius:999px;background:#FBEED7;color:#8A4A12;
   font-variant-numeric:tabular-nums}
 .f9-bar{height:8px;margin:10px 0 4px;border-radius:999px;background:#efe5d3;overflow:hidden}
 .f9-bar i{display:block;height:100%;width:100%;border-radius:999px;background:#C8611B;
   transform-origin:left center;transition:transform .25s ease-out}
-.f9-q{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:8px 0}
+.f9-q{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;
+  margin-top:12px;padding:20px 18px;background:#FFFDF9;border:1px solid #EBDCCB;
+  border-radius:20px;box-shadow:0 4px 16px rgba(90,55,25,.06);box-sizing:border-box}
 .f9-prompt{font-size:1.35rem;font-weight:800;line-height:1.3;text-align:center;overflow-wrap:anywhere}
 .f9-sub{font-size:.85rem;font-weight:700;color:#6f5a4a;text-align:center}
 .f9-opts{display:flex;flex-direction:column;gap:8px}
 .f9-ov button{width:100%;margin:0;padding:14px 16px;border:2px solid #ecdfc8;border-radius:16px;
   background:#FAF5EB;color:#4a2c1d;-webkit-text-fill-color:currentColor;text-align:left;
-  font:800 1rem/1.3 Nunito,system-ui,sans-serif;transition:transform .12s}
+  white-space:normal;overflow-wrap:anywhere;line-height:1.35;box-sizing:border-box;
+  font:800 1rem Nunito,system-ui,sans-serif;transition:transform .12s}
 .f9-ov button:active{transform:scale(.98)}
 .f9-ov button.ok{border-color:#2f7d5c;background:#e8f5ee;color:#1f5c42;-webkit-text-fill-color:#1f5c42}
 .f9-ov button.no{border-color:#c2543f;background:#fbeae5;color:#8f3626;-webkit-text-fill-color:#8f3626}
@@ -6180,7 +6185,11 @@ document.head.insertAdjacentHTML('beforeend',`
   text-align:center}
 .f9-end{display:flex;flex-direction:column;gap:10px;text-align:center}
 .f9-big{font-size:2rem;font-weight:800}
-.f9-msg{font-size:.95rem;font-weight:700;color:#6f5a4a}
+.f9-msg{font-size:.95rem;font-weight:700;color:#6f5a4a;overflow-wrap:anywhere}
+.f9-err{font-size:.72rem;font-weight:700;color:#a08a76;overflow-wrap:anywhere;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.f9-acts2{display:flex;gap:8px;margin-top:4px}
+.f9-acts2 button{flex:1 1 0;width:auto;min-width:0;text-align:center}
 
 .f9-sheetback{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;
   background:#3b251873;animation:f8Fade .18s ease-out}
@@ -6271,41 +6280,53 @@ function f9CustomSet(){
   try{
     const arr=JSON.parse(safeGet('yumai_custom_words_v1')||'[]');
     (Array.isArray(arr)?arr:[]).forEach(w=>{
-      const k=(w.en||w.word||w.english||'').toString().trim().toLowerCase();
+      const k=(w.en||w.word||w.w||w.english||w.term||'').toString().trim().toLowerCase();
       if(k) s.add(k);
     });
   }catch(e){}
   return s;
 }
-function f9Pool(){
-  if(f9PoolCache) return f9PoolCache;
-  const custom=f9CustomSet();
+function f9RawList(){
+  // Learn / Wordbook ekranlarının okuduğu yerleşik kelime dizisi
+  try{
+    if(typeof W!=='undefined' && Array.isArray(W) && W.length) return W;
+  }catch(e){}
+  try{
+    if(Array.isArray(window.W) && window.W.length) return window.W;
+  }catch(e){}
+  // Yedek: window üzerindeki en büyük kelime dizisi (w / en / word / term alanları)
   let best=null, bestScore=0;
   try{
     Object.keys(window).forEach(k=>{
       let v;
       try{ v=window[k]; }catch(e){ return; }
-      if(!Array.isArray(v) || v.length<20) return;
+      if(!Array.isArray(v) || v.length<4) return;
       const s=v[0];
       if(!s || typeof s!=='object') return;
-      const en=s.en||s.word||s.english;
+      const en=s.w||s.en||s.word||s.english||s.term;
       const tr=s.tr||s.meaning||s.turkish;
       if(typeof en!=='string' || typeof tr!=='string') return;
-      const exact=(typeof s.en==='string' && typeof s.tr==='string');
-      const score=v.length*(exact?2:1);
-      if(score>bestScore){ bestScore=score; best=v; }
+      if(v.length>bestScore){ bestScore=v.length; best=v; }
     });
   }catch(e){}
+  return best||[];
+}
+function f9Pool(){
+  if(f9PoolCache) return f9PoolCache;
+  const custom=f9CustomSet();
+  const raw=f9RawList();
   const out=[];
-  (best||[]).forEach(w=>{
-    const en=(w.en||w.word||w.english||'').toString().trim();
+  raw.forEach(w=>{
+    if(!w || typeof w!=='object') return;
+    if(w.isCustom) return;              // özel kelimeleri dışarıda bırak
+    const en=(w.w||w.en||w.word||w.english||w.term||'').toString().trim();
     const tr=(w.tr||w.meaning||w.turkish||'').toString().trim();
     if(!en || !tr) return;
     if(custom.has(en.toLowerCase())) return;
-    const def=(w.def||w.definition||w.enDef||w.definitionEn||'').toString().trim();
+    const def=(w.d||w.def||w.definition||w.enDef||w.definitionEn||'').toString().trim();
     out.push({en,tr,def});
   });
-  f9PoolCache=out;
+  if(out.length) f9PoolCache=out;
   return out;
 }
 
@@ -6340,9 +6361,10 @@ function f9Shuffle(arr,rng){
 }
 function f9Build(seed){
   const pool=f9Pool();
-  if(pool.length<8) return [];
+  if(pool.length<4) return [];
   const rng=mulberry32(hashSeed(seed));
-  const idx=f9Shuffle(pool.map((_,i)=>i),rng).slice(0,8);
+  const count=Math.min(8,pool.length);
+  const idx=f9Shuffle(pool.map((_,i)=>i),rng).slice(0,count);
   const qs=[];
   idx.forEach(pi=>{
     const w=pool[pi];
@@ -6375,45 +6397,68 @@ function f9Build(seed){
 }
 
 // ----- Supabase işlemleri -----
-async function f9Insert(payload){
-  const sb=f9Sb();
-  if(!sb) return false;
+function f9Headers(extra){
+  const key=SUPABASE_CONFIG.anonKey;
+  const h={'Content-Type':'application/json',apikey:key};
+  if(String(key||'').startsWith('eyJ')) h.Authorization=`Bearer ${key}`;
+  return Object.assign(h,extra||{});
+}
+function f9ErrInfo(status,text){
+  let code='', message=String(text||'');
   try{
-    const {error}=await sb.from('yumai_duels').insert(payload);
-    if(error){ console.warn('yumai duel insert',error); return false; }
-    return true;
-  }catch(e){
-    console.warn('yumai duel insert',e);
-    return false;
+    const j=JSON.parse(text);
+    code=j.code||j.error_code||'';
+    message=j.message||j.error_description||j.hint||String(text||'');
+  }catch(e){}
+  return {
+    status:Number(status)||0,
+    code:String(code||status||'http_error'),
+    message:String(message||'Unknown error').slice(0,300)
+  };
+}
+async function f9Rest(method,path,body,extra){
+  if(!y6On()){
+    const err={status:0,code:'offline',message:'SUPABASE_CONFIG url/anonKey is empty'};
+    console.error('Duel save error:',err);
+    return {ok:false,data:null,err};
   }
+  try{
+    const res=await fetch(`${y6Url}/rest/v1/${path}`,{
+      method,
+      headers:f9Headers(extra),
+      body:body===undefined ? undefined : JSON.stringify(body)
+    });
+    const text=await res.text();
+    if(!res.ok){
+      const err=f9ErrInfo(res.status,text);
+      console.error('Duel save error:',err);
+      return {ok:false,data:null,err};
+    }
+    let data=null;
+    try{ data=text ? JSON.parse(text) : null; }catch(e){ data=null; }
+    return {ok:true,data,err:null};
+  }catch(e){
+    const err={status:0,code:e?.name||'network',message:String(e?.message||e)};
+    console.error('Duel save error:',err);
+    return {ok:false,data:null,err};
+  }
+}
+async function f9Insert(payload){
+  return f9Rest('POST','yumai_duels',payload,{Prefer:'return=minimal'});
 }
 async function f9Update(id,patch){
-  const sb=f9Sb();
-  if(!sb) return false;
-  try{
-    const {error}=await sb.from('yumai_duels').update(patch).eq('id',id);
-    if(error){ console.warn('yumai duel update',error); return false; }
-    return true;
-  }catch(e){
-    console.warn('yumai duel update',e);
-    return false;
-  }
+  return f9Rest('PATCH',`yumai_duels?id=eq.${encodeURIComponent(String(id))}`,patch,
+    {Prefer:'return=minimal'});
 }
 async function f9Fetch(){
-  const sb=f9Sb();
-  const me=y6Me?.friendCode;
-  if(!sb || !me) return [];
-  try{
-    const {data,error}=await sb.from('yumai_duels').select('*')
-      .or(`from_code.eq.${me},to_code.eq.${me}`)
-      .order('created_at',{ascending:false})
-      .limit(15);
-    if(error){ console.warn('yumai duel fetch',error); return []; }
-    return Array.isArray(data)?data:[];
-  }catch(e){
-    console.warn('yumai duel fetch',e);
-    return [];
-  }
+  const me=String(y6Me?.friendCode||'').trim();
+  if(!me || !y6On()) return [];
+  const q=`yumai_duels?or=(from_code.eq.${encodeURIComponent(me)},`
+    +`to_code.eq.${encodeURIComponent(me)})`
+    +`&order=created_at.desc&limit=15`;
+  const res=await f9Rest('GET',q);
+  if(!res.ok) return [];
+  return Array.isArray(res.data) ? res.data : [];
 }
 
 // ----- Kazanan ve XP -----
@@ -6467,20 +6512,28 @@ function f9CloseQuiz(){
 }
 function f9Start(cfg){
   f9CloseQuiz();
+  const pool=f9Pool();
   const qs=f9Build(cfg.seed);
-  if(!qs.length){
+  if(pool.length<4 || !qs.length){
+    console.warn('Duel pool debug:',{
+      rawCount:f9RawList().length,
+      filteredCount:pool.length,
+      sample:pool.slice(0,3)
+    });
     y5Toast(y5t('Not enough words for a duel','Düello için yeterli kelime yok'));
     return;
   }
   const ov=document.createElement('div');
   ov.className='f9-ov';
   ov.innerHTML=`
-    <div class="f9-top">
-      <span class="f9-clock">0:00</span>
-      <span>1/${qs.length}</span>
-    </div>
-    <div class="f9-bar"><i style="transform:scaleX(0)"></i></div>
-    <div class="f9-q"></div>`;
+    <div class="f9-in">
+      <div class="f9-top">
+        <span class="f9-clock">0:00</span>
+        <span>1/${qs.length}</span>
+      </div>
+      <div class="f9-bar"><i style="transform:scaleX(0)"></i></div>
+      <div class="f9-q"></div>
+    </div>`;
   document.body.append(ov);
   f9State={cfg,qs,i:0,score:0,t0:performance.now(),locked:false,timer:0,ov};
   f9State.timer=setInterval(()=>{
@@ -6527,53 +6580,104 @@ function f9Answer(btn,val){
     else f9Render();
   },600);
 }
-async function f9Finish(){
-  const st=f9State;
-  if(!st) return;
-  clearInterval(st.timer);
-  const sec=Math.max(1,Math.round((performance.now()-st.t0)/1000));
-  const score=st.score;
-  const total=st.qs.length;
-  const cfg=st.cfg;
-  const box=st.ov.querySelector('.f9-q');
-  st.ov.querySelector('.f9-bar i').style.transform='scaleX(1)';
+const f9CloseBtn=()=>
+  `<button type="button" data-f9close="1">${y5t('Close','Kapat')}</button>`;
+const f9RetryBtn=()=>
+  `<button type="button" class="pri" data-f9="retry">${y5t('Retry','Tekrar Dene')}</button>`;
+
+function f9EndCard(st,o){
+  const box=st.ov?.querySelector('.f9-q');
+  if(!box) return;
   box.innerHTML=`
     <div class="f9-end">
-      <div class="f9-big">${score}/${total}</div>
-      <div class="f9-msg">${y5t(`Time: ${sec}s`,`Süre: ${sec}s`)}</div>
-      <div class="f9-msg" data-f9msg="1">${y5t('Saving...','Kaydediliyor...')}</div>
-      <button type="button" class="pri" data-f9close="1">${y5t('Close','Kapat')}</button>
+      <div class="f9-big">${o.big}</div>
+      ${(o.lines||[]).map(l=>`<div class="f9-msg">${l}</div>`).join('')}
+      <div class="f9-msg" data-f9msg="1">${o.msg||''}</div>
+      ${o.err ? `<div class="f9-err">${y6Esc(o.err.code)}: ${y6Esc(o.err.message)}</div>` : ''}
+      <div class="f9-acts2">${o.buttons||''}</div>
     </div>`;
-  const msg=box.querySelector('[data-f9msg]');
+}
+
+async function f9Save(st){
+  const cfg=st.cfg;
+  const total=st.qs.length;
+  const score=Math.round(Number(st.score)||0);
+  const sec=Math.round(Number(st.sec)||0);
+  const timeLine=y5t(`Time: ${sec}s`,`Süre: ${sec}s`);
+  const msg=st.ov.querySelector('[data-f9msg]');
+  if(msg) msg.textContent=y5t('Saving...','Kaydediliyor...');
+
   if(cfg.mode==='new'){
-    const ok=await f9Insert({
-      from_code:y6Me.friendCode,
-      from_name:y6Me.name||y6Me.friendCode,
-      to_code:cfg.code,
-      to_name:cfg.name||cfg.code,
-      seed:cfg.seed,
-      question_count:total,
+    const fromCode=String(y6Me?.friendCode||'').trim();
+    const toCode=String(cfg.code||'').trim();
+    const fromName=String(y6Me?.displayName||y6Me?.name||'').trim()||'Learner';
+    const toName=String(cfg.name||'').trim()||'Learner';
+    const seed=String(cfg.seed||'').trim();
+    if(!fromCode || !toCode || !seed){
+      const err={
+        code:'missing_code',
+        message:y5t('Open the Friends tab first so your friend code loads',
+                    'Önce Friends sekmesinde arkadaş kodun yüklensin')
+      };
+      console.error('Duel save error:',err);
+      f9EndCard(st,{
+        big:`${score}/${total}`,
+        lines:[timeLine],
+        msg:y5t('Could not send the duel. Check your connection.',
+                'Düello gönderilemedi. Bağlantını kontrol et.'),
+        err,
+        buttons:f9CloseBtn()
+      });
+      return;
+    }
+    const res=await f9Insert({
+      from_code:fromCode,
+      from_name:fromName,
+      to_code:toCode,
+      to_name:toName,
+      seed:seed,
+      question_count:Math.round(Number(total)||8),
       challenger_score:score,
       challenger_time_sec:sec,
       status:'pending'
     });
-    if(ok){
-      msg.textContent=y5t('Duel sent!','Düello gönderildi!');
+    if(res.ok){
+      f9EndCard(st,{
+        big:`${score}/${total}`,
+        lines:[timeLine],
+        msg:y5t('Duel sent!','Düello gönderildi!'),
+        buttons:f9CloseBtn()
+      });
       playSocialSound('invite_receive');
+      f9Refresh();
     }else{
-      msg.textContent=y5t('Could not send the duel. Check your connection.','Düello gönderilemedi. Bağlantını kontrol et.');
+      f9EndCard(st,{
+        big:`${score}/${total}`,
+        lines:[timeLine],
+        msg:y5t('Could not send the duel. Check your connection.',
+                'Düello gönderilemedi. Bağlantını kontrol et.'),
+        err:res.err,
+        buttons:f9RetryBtn()+f9CloseBtn()
+      });
     }
     return;
   }
+
   const row=cfg.row;
-  const ok=await f9Update(row.id,{
+  const res=await f9Update(row.id,{
     opponent_score:score,
     opponent_time_sec:sec,
     status:'completed',
     completed_at:new Date().toISOString()
   });
-  if(!ok){
-    msg.textContent=y5t('Could not save the result.','Sonuç kaydedilemedi.');
+  if(!res.ok){
+    f9EndCard(st,{
+      big:`${score}/${total}`,
+      lines:[timeLine],
+      msg:y5t('Could not save the result.','Sonuç kaydedilemedi.'),
+      err:res.err,
+      buttons:f9RetryBtn()+f9CloseBtn()
+    });
     return;
   }
   const merged={...row,opponent_score:score,opponent_time_sec:sec,status:'completed'};
@@ -6585,18 +6689,31 @@ async function f9Finish(){
   const ct=Number(merged.challenger_time_sec)||0;
   const otherCode=meIsTo ? merged.from_code : merged.to_code;
   const otherName=meIsTo ? (merged.from_name||merged.from_code) : (merged.to_name||merged.to_code);
-  box.innerHTML=`
-    <div class="f9-end">
-      <div class="f9-big">${meWon===null ? y5t('Draw','Berabere') : (meWon ? y5t('You win!','Kazandın!') : y5t('You lost','Kaybettin'))}</div>
-      <div class="f9-msg">${y6Esc(merged.from_name||merged.from_code)}: ${cs}/${qn} · ${ct}s</div>
-      <div class="f9-msg">${y6Esc(merged.to_name||merged.to_code)}: ${score}/${qn} · ${sec}s</div>
-      ${meWon ? '<div class="f9-msg">+15 XP</div>' : ''}
-      <button type="button" class="pri" data-f9="rematch" data-code="${y6Esc(otherCode)}" data-name="${y6Esc(otherName)}">${y5t('Rematch','Rövanş')}</button>
-      <button type="button" data-f9close="1">${y5t('Close','Kapat')}</button>
-    </div>`;
+  f9EndCard(st,{
+    big:meWon===null
+      ? y5t('Draw','Berabere')
+      : (meWon ? y5t('You win!','Kazandın!') : y5t('You lost','Kaybettin')),
+    lines:[
+      `${y6Esc(merged.from_name||merged.from_code)}: ${cs}/${qn} · ${ct}s`,
+      `${y6Esc(merged.to_name||merged.to_code)}: ${score}/${qn} · ${sec}s`
+    ],
+    msg:meWon ? '+15 XP' : '',
+    buttons:`<button type="button" class="pri" data-f9="rematch" data-code="${y6Esc(otherCode)}" data-name="${y6Esc(otherName)}">${y5t('Rematch','Rövanş')}</button>`
+      +f9CloseBtn()
+  });
   playSocialSound(meWon ? 'duel_win' : 'duel_end');
   if(meWon) f9GrantXp(merged.id);
   f9Refresh();
+}
+
+async function f9Finish(){
+  const st=f9State;
+  if(!st) return;
+  clearInterval(st.timer);
+  st.sec=Math.max(1,Math.round((performance.now()-st.t0)/1000));
+  const bar=st.ov.querySelector('.f9-bar i');
+  if(bar) bar.style.transform='scaleX(1)';
+  await f9Save(st);
 }
 
 // ----- Düellolar çekmecesi -----
@@ -6718,8 +6835,8 @@ function f9Accept(id){
   f9Start({seed:row.seed,mode:'accept',row});
 }
 async function f9Decline(id){
-  const ok=await f9Update(id,{status:'declined'});
-  if(!ok) y5Toast(y5t('Could not decline','Reddedilemedi'));
+  const res=await f9Update(id,{status:'declined'});
+  if(!res.ok) y5Toast(y5t('Could not decline','Reddedilemedi'));
   f9Rows=await f9Fetch();
   f9PaintSheet();
   f9Paint();
@@ -6806,6 +6923,10 @@ document.addEventListener('click',e=>{
     if(act==='close'){ b.closest('.f9-sheetback')?.remove(); return; }
     if(act==='accept'){ f9Accept(b.dataset.id); return; }
     if(act==='decline'){ f9Decline(b.dataset.id); return; }
+    if(act==='retry'){
+      if(f9State) f9Save(f9State);
+      return;
+    }
     if(act==='rematch'){
       f9CloseQuiz();
       f9Start({seed:f9NewSeed(),mode:'new',code:b.dataset.code,name:b.dataset.name});
