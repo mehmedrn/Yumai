@@ -1126,7 +1126,7 @@ function play(queue,learning,done_){
   qzRender(w,q,i);
   const answer=(v,btn)=>{if(answered)return;answered=true;const ok=v.trim().toLowerCase()==q.a.toLowerCase();tick(ok);
    yumaiAnswer(ok,i);
-   P(w.w).r=Date.now();if(!(S.days||[]).includes(day()))S.days=(S.days||[]).concat(day());if(ok){score++;S.xp+=5;if(!done.includes(t))done.push(t);if(done.length>=goal())P(w.w).L=1}save();
+   P(w.w).r=Date.now();ykCount(w.w,ok);if(!(S.days||[]).includes(day()))S.days=(S.days||[]).concat(day());if(ok){score++;S.xp+=5;if(!done.includes(t))done.push(t);if(done.length>=goal())P(w.w).L=1}save();
    if(btn)btn.classList.add(ok?'ok':'no');
    qzFeedback(w,q,ok,()=>{i++;show()})};
   qzAnswers(q,answer);
@@ -3775,6 +3775,1964 @@ const perfLogos=['normal','blink','wink','happy','surprised'].map(mood=>{
   img.src=`mascots/logo_${mood}.png`;
   return img;
 });
+
+// ===== Faz 1: Kelime Defteri, telaffuz, özel kelimeler =====
+document.head.insertAdjacentHTML('beforeend',`
+<style>
+.yk{position:fixed;inset:0;z-index:40;overflow-y:auto;background:#fbf6ec;color:#4a2c1d;
+  font-family:Nunito,system-ui,sans-serif;font-synthesis:none;text-align:left}
+.yk-in{max-width:430px;margin:0 auto;box-sizing:border-box;
+  padding:calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+.yk button,.yk input{width:auto;margin:0;box-sizing:border-box;font-family:inherit;color:#4a2c1d}
+.yk button{padding:.45rem .8rem;border:1px solid #e3b77c;border-radius:999px;
+  background:#FAF5EB;font-size:.9rem;font-weight:700;cursor:pointer;transition:transform .12s}
+.yk button:active{transform:scale(.96)}
+.yk button.yk-main{background:#C8611B;border-color:#C8611B;color:#fff}
+.yk input{width:100%;padding:.75rem .9rem;border:1px solid #e3b77c;border-radius:14px;
+  background:#fff;font-size:1rem}
+.yk-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.6rem}
+.yk-head b{font-size:1.3rem;font-weight:800}
+.yk-chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.6rem 0}
+.yk .yk-chips button.sel{background:#C8611B;border-color:#C8611B;color:#fff}
+.yk-row{display:flex;align-items:center;gap:.6rem;margin:.45rem 0;padding:.65rem .75rem;
+  border:1px solid #ecdfc8;border-radius:16px;background:#FAF5EB}
+.yk-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.yk-row b{display:block;font-weight:800}
+.yk-row span{display:block;font-size:.88rem}
+.yk-row small{display:block;font-size:.78rem;color:#7d685a;opacity:1}
+.yk .yk-say{flex:none;display:grid;place-items:center;width:38px;height:38px;padding:0}
+.yk form{display:grid;gap:.6rem}
+.yk label{display:grid;gap:.25rem;font-size:.85rem;font-weight:700}
+.yk-err{min-height:1.3rem;color:#a8232f;font-weight:700}
+.qz-card{position:relative}
+.qz button.yk-qsp{position:absolute;top:.5rem;right:.6rem;display:grid;place-items:center;
+  width:34px;height:34px;margin:0;padding:0;border:1px solid #e3b77c;border-radius:50%;
+  background:#FFF1E3;color:#8A4A12}
+.yk-toast{position:fixed;left:50%;bottom:110px;z-index:60;transform:translateX(-50%);
+  padding:.6rem 1rem;border-radius:999px;background:#4a2c1d;color:#fff;
+  font:700 .9rem Nunito,system-ui,sans-serif;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.yk button{transition:none}.yk button:active{transform:none}}
+</style>`);
+
+const YK_KEY='yumai_custom_words_v1';
+const ykIcon=`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>`;
+const ykEsc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const ykClean=v=>String(v??'').replace(/[<>&"*`]/g,'').replace(/\s+/g,' ').trim();
+const ykFold=v=>String(v??'').toLocaleLowerCase('tr').replace(/ı/g,'i');
+
+function ykToast(msg){
+  document.querySelector('.yk-toast')?.remove();
+  const el=document.createElement('div');
+  el.className='yk-toast';
+  el.setAttribute('role','status');
+  el.textContent=msg;
+  document.body.append(el);
+  setTimeout(()=>el.remove(),2400);
+}
+
+// ----- Telaffuz -----
+function speakWord(text){
+  if(!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)){
+    ykToast(y5t('Speech is not supported','Sesli okuma desteklenmiyor'));
+    return;
+  }
+  try{
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(String(text).replace(/\s*\/\s*/g,', ').replace(/…/g,' '));
+    const voices=window.speechSynthesis.getVoices();
+    const voice=voices.find(v=>/^en[-_]US/i.test(v.lang))
+      || voices.find(v=>/^en[-_]GB/i.test(v.lang));
+    if(voice) u.voice=voice;
+    u.lang=voice ? voice.lang.replace('_','-') : 'en-US';
+    u.rate=0.92;
+    window.speechSynthesis.speak(u);
+  }catch(e){
+    ykToast(y5t('Could not play audio','Ses çalınamadı'));
+  }
+}
+if('speechSynthesis' in window) window.speechSynthesis.getVoices();
+
+// ----- Özel kelimeler -----
+function ykRead(){
+  try{
+    const raw=typeof safeGet==='function' ? safeGet(YK_KEY) : localStorage.getItem(YK_KEY);
+    const list=JSON.parse(raw||'[]');
+    return Array.isArray(list) ? list.filter(e=>e && e.w && e.tr) : [];
+  }catch(e){
+    return [];
+  }
+}
+function ykWrite(list){
+  const raw=JSON.stringify(list);
+  if(typeof safeSet==='function') return safeSet(YK_KEY,raw);
+  try{ localStorage.setItem(YK_KEY,raw); return true; }catch(e){ return false; }
+}
+function ykToWord(e){
+  const w=ykClean(e.w);
+  const ex=ykClean(e.ex);
+  const re=new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i');
+  return{
+    w, p:'other', tr:ykClean(e.tr), d:'',
+    s:ykClean(e.s)||null, a:null,
+    x:re.test(ex) ? ex.replace(re,'*$&*') : null,
+    ex, custom:true
+  };
+}
+function ykSync(){
+  for(let i=W.length-1;i>=0;i--){
+    if(W[i].custom){
+      delete by[W[i].w];
+      W.splice(i,1);
+    }
+  }
+  ykRead().forEach(e=>{
+    const word=ykToWord(e);
+    if(!word.w || word.w in {} || by[word.w]) return;
+    W.push(word);
+    by[word.w]=word;
+  });
+}
+// Öğrenilmemiş özel kelimelerden en fazla 3 tanesini güncel sete al
+function ykPrioritize(){
+  if(!S.set.length) return;
+  const waiting=W.filter(w=>w.custom && !S.p[w.w]?.L)
+    .map(w=>w.w)
+    .sort((a,b)=>(S.p[a]?.r||0)-(S.p[b]?.r||0))
+    .slice(0,3);
+  waiting.forEach(k=>{
+    if(S.set.includes(k)) return;
+    if(S.set.length<15){
+      S.set.push(k);
+    }else{
+      const i=S.set.findIndex(x=>!by[x]?.custom && !S.p[x]?.t.length);
+      if(i<0) return;
+      S.set[i]=k;
+    }
+    if(!S.used.includes(k)) S.used.push(k);
+  });
+  save();
+}
+ykSync();
+ykPrioritize();
+
+const ykNewSet=newSet;
+newSet=()=>{
+  ykSync();
+  ykNewSet();
+  ykPrioritize();
+};
+
+// Doğru/yanlış sayacı (Zorlanılan filtresi için)
+function ykCount(key,ok){
+  const p=P(key);
+  p.n=(p.n||0)+1;
+  if(!ok) p.e=(p.e||0)+1;
+}
+
+// ----- Kelime Defteri -----
+let ykFilter='all', ykQuery='', ykLimit=60;
+
+const ykIsHard=k=>{
+  const p=S.p[k];
+  return (Array.isArray(S.hardWords) && S.hardWords.includes(k))
+    || !!(p && p.n>=3 && (p.e||0)/p.n>=.4);
+};
+const ykSeen=k=>!!(S.p[k] && (S.p[k].r || S.p[k].t.length));
+const ykTests={
+  all:()=>true,
+  learned:w=>!!S.p[w.w]?.L,
+  studying:w=>!S.p[w.w]?.L && ykSeen(w.w),
+  unseen:w=>!S.p[w.w]?.L && !ykSeen(w.w),
+  hard:w=>ykIsHard(w.w),
+  mine:w=>!!w.custom
+};
+
+function ykBox(){
+  let box=document.querySelector('.yk');
+  if(!box){
+    box=document.createElement('div');
+    box.className='yk';
+    box.setAttribute('role','dialog');
+    box.setAttribute('aria-modal','true');
+    document.body.append(box);
+    document.body.style.overflow='hidden';
+  }
+  return box;
+}
+function ykClose(){
+  window.speechSynthesis?.cancel();
+  document.querySelector('.yk')?.remove();
+  document.body.style.overflow='';
+}
+
+function ykRender(){
+  const list=document.querySelector('.yk-list');
+  if(!list) return;
+  const q=ykFold(ykQuery.trim());
+  const found=W.filter(w=>ykTests[ykFilter](w)
+      && (!q || ykFold(w.w).includes(q) || ykFold(w.tr).includes(q)))
+    .sort((a,b)=>a.w.localeCompare(b.w,'en'));
+  document.querySelector('.yk-total').textContent=
+    y5t(`${found.length} words`,`${found.length} kelime`);
+  list.innerHTML=found.slice(0,ykLimit).map(w=>`
+    <div class="yk-row">
+      <button type="button" class="yk-say" data-say="${ykEsc(w.w)}"
+        aria-label="${y5t('Pronounce','Telaffuz et')}">${ykIcon}</button>
+      <div>
+        <b>${ykEsc(w.w)}</b>
+        <span>${ykEsc(w.tr)}</span>
+        ${w.custom && w.s ? `<small>= ${ykEsc(w.s)}</small>` : ''}
+        ${w.custom && w.ex ? `<small>${ykEsc(w.ex)}</small>` : ''}
+      </div>
+      ${w.custom ? `<button type="button" data-del="${ykEsc(w.w)}">${y5t('Delete','Sil')}</button>` : ''}
+    </div>`).join('')
+    + (found.length>ykLimit
+      ? `<button type="button" data-more>${y5t('Show more','Daha fazla göster')}</button>` : '')
+    + (found.length ? '' : `<p>${y5t('No words here yet.','Burada henüz kelime yok.')}</p>`);
+}
+
+function ykOpen(){
+  ykSync();
+  ykLimit=60;
+  const chips=[
+    ['all',y5t('All','Tümü')],
+    ['learned',y5t('Learned','Öğrenildi')],
+    ['studying',y5t('Studying','Çalışılıyor')],
+    ['unseen',y5t('Unseen','Görülmedi')],
+    ['hard',y5t('Difficult','Zorlanılan')],
+    ['mine',y5t('My words','Eklediklerim')]
+  ];
+  ykBox().innerHTML=`
+    <div class="yk-in">
+      <div class="yk-head">
+        <button type="button" data-close>${y5t('Back','Geri')}</button>
+        <b>${y5t('Wordbook','Kelime Defteri')}</b>
+        <button type="button" class="yk-main" data-add>+ ${y5t('Add word','Kelime Ekle')}</button>
+      </div>
+      <input type="search" class="yk-search" value="${ykEsc(ykQuery)}" autocomplete="off"
+        autocapitalize="off" placeholder="${y5t('Search in English or Turkish','İngilizce veya Türkçe ara')}">
+      <div class="yk-chips">${chips.map(([k,t])=>
+        `<button type="button" data-f="${k}" class="${k===ykFilter ? 'sel' : ''}">${t}</button>`
+      ).join('')}</div>
+      <small class="yk-total"></small>
+      <div class="yk-list"></div>
+    </div>`;
+  ykRender();
+}
+
+function ykForm(){
+  const field=(name,label,max,required)=>`
+    <label>${label}
+      <input name="${name}" maxlength="${max}" autocomplete="off" ${required ? 'required' : ''}>
+    </label>`;
+  ykBox().innerHTML=`
+    <div class="yk-in">
+      <div class="yk-head">
+        <button type="button" data-back>${y5t('Back','Geri')}</button>
+        <b>${y5t('Add word','Kelime Ekle')}</b>
+      </div>
+      <form novalidate>
+        ${field('w',y5t('English word *','İngilizce kelime *'),60,true)}
+        ${field('tr',y5t('Turkish meaning *','Türkçe anlam *'),120,true)}
+        ${field('s',y5t('Synonym (optional)','Eşanlamlı (isteğe bağlı)'),60,false)}
+        ${field('ex',y5t('Example sentence (optional)','Örnek cümle (isteğe bağlı)'),240,false)}
+        <div class="yk-err" role="alert"></div>
+        <button type="submit" class="yk-main">${y5t('Save','Kaydet')}</button>
+      </form>
+    </div>`;
+}
+
+function ykAdd(form){
+  const get=n=>ykClean(form.elements.namedItem(n).value);
+  const entry={w:get('w'), tr:get('tr'), s:get('s'), ex:get('ex')};
+  const err=form.querySelector('.yk-err');
+  if(!entry.w || !entry.tr){
+    err.textContent=y5t('Enter the word and its meaning.','İngilizce kelime ve Türkçe anlam zorunlu.');
+    return;
+  }
+  if(entry.w in {} || W.some(x=>ykFold(x.w)===ykFold(entry.w))){
+    err.textContent=y5t('This word already exists.','Bu kelime zaten listede var.');
+    return;
+  }
+  if(!ykWrite([...ykRead(),entry])){
+    ykToast(y5t('Could not save permanently','Kalıcı olarak kaydedilemedi'));
+  }else{
+    ykToast(y5t('Word added','Kelime eklendi'));
+  }
+  ykSync();
+  ykPrioritize();
+  ykFilter='mine';
+  ykQuery='';
+  ykOpen();
+}
+
+function ykDelete(key){
+  if(!confirm(y5t(`Delete "${key}"?`,`"${key}" silinsin mi?`))) return;
+  ykWrite(ykRead().filter(e=>ykClean(e.w)!==key));
+  S.set=S.set.filter(k=>k!==key);
+  S.used=S.used.filter(k=>k!==key);
+  if(Array.isArray(S.hardWords)) S.hardWords=S.hardWords.filter(k=>k!==key);
+  delete S.p[key];
+  ykSync();
+  save();
+  ykRender();
+}
+
+document.addEventListener('click',e=>{
+  const card=e.target.closest('.ln-page [data-soon], .ln-page button, .ln-page .ln-tile');
+  if(card && /Wordbook|Kelime Defteri/.test(card.textContent)){
+    e.preventDefault();
+    e.stopPropagation();
+    ykOpen();
+    return;
+  }
+  const say=e.target.closest('[data-say]');
+  if(say){
+    speakWord(say.dataset.say);
+    return;
+  }
+  const b=e.target.closest('.yk button');
+  if(!b) return;
+  if('close' in b.dataset){
+    ykClose();
+    home();
+    $('m').scrollTop=0;
+    document.querySelectorAll('.y5-nav button')[1]?.click();
+  }else if('add' in b.dataset){
+    ykForm();
+  }else if('back' in b.dataset){
+    ykOpen();
+  }else if('more' in b.dataset){
+    ykLimit+=60;
+    ykRender();
+  }else if(b.dataset.del){
+    ykDelete(b.dataset.del);
+  }else if(b.dataset.f){
+    ykFilter=b.dataset.f;
+    ykLimit=60;
+    b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));
+    ykRender();
+  }
+},true);
+
+document.addEventListener('input',e=>{
+  if(!e.target.matches('.yk-search')) return;
+  ykQuery=e.target.value;
+  ykLimit=60;
+  ykRender();
+});
+
+document.addEventListener('submit',e=>{
+  if(!e.target.closest('.yk')) return;
+  e.preventDefault();
+  ykAdd(e.target);
+});
+
+// ----- "Yakında" kilidi ve soru ekranı hoparlörü -----
+let ykCurrent='';
+const ykMake=make;
+make=(w,t)=>{
+  ykCurrent=w.w;
+  return ykMake(w,t);
+};
+
+function ykDecorate(){
+  document.querySelectorAll('.ln-page [data-soon], .ln-page .ln-tile').forEach(card=>{
+    if(!/Wordbook|Kelime Defteri/.test(card.textContent)) return;
+    card.removeAttribute('data-soon');
+    card.removeAttribute('aria-disabled');
+    if(card.disabled) card.disabled=false;
+    card.querySelector('.ln-tag')?.remove();
+  });
+  const box=$('m').querySelector('.qz-card');
+  if(!box || box.querySelector('.yk-qsp') || !ykCurrent) return;
+  // Boşluk doldurma sorularında cevap vermeden kelimeyi söyleme
+  if(!box.querySelector('mark') && !$('f')?.childElementCount) return;
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.className='yk-qsp';
+  btn.dataset.say=ykCurrent;
+  btn.setAttribute('aria-label',y5t('Pronounce','Telaffuz et'));
+  btn.innerHTML=ykIcon;
+  box.append(btn);
+}
+new MutationObserver(ykDecorate).observe($('m'),{childList:true,subtree:true});
+
+// ===== Faz 2: düzeltmeler, SRS, açıklama kutusu, sınav sayacı =====
+document.head.insertAdjacentHTML('beforeend',`
+<style>
+.qz .qz-card .f2-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.qz .qz-card .f2-tools{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;margin-left:auto}
+.qz .qz-card .f2-tools button.yk-qsp{position:static;flex:none;width:44px;height:44px;margin:0}
+.qz .qz-card .f2-tools button.hw-btn{float:none;margin:0}
+.qz .qz-card.f2-nosay .yk-qsp{display:none}
+.qz button.f2-skip{display:block;width:auto;min-height:44px;margin:.7rem auto 0;padding:.5rem 1.2rem;
+  border:1px solid #e3cfae;border-radius:999px;background:#FAF5EB;color:#6f5a4a;
+  font:700 .92rem Nunito,system-ui,sans-serif;cursor:pointer;transition:transform .12s}
+.qz button.f2-skip:active{transform:scale(.96)}
+.f2-why{margin:.5rem 0;padding:.6rem .75rem;border:1px solid #ecdfc8;border-radius:14px;
+  background:#FAF5EB;color:#4a2c1d;text-align:left;font:600 .92rem/1.45 Nunito,system-ui,sans-serif;
+  overflow-wrap:anywhere}
+.f2-why b{font-weight:800;font-size:1.05rem}
+.f2-why div{margin-top:.15rem}
+.qz .f2-why button{display:inline-grid;place-items:center;width:34px;height:34px;margin:0 0 0 .4rem;
+  padding:0;vertical-align:middle;border:1px solid #e3b77c;border-radius:50%;background:#FFF1E3;color:#8A4A12}
+.f2-card{margin:.6rem 0;padding:.8rem;border:1px solid #ecdfc8;border-radius:18px;background:#FAF5EB;
+  color:#4a2c1d;text-align:left;font-family:Nunito,system-ui,sans-serif;font-weight:700}
+.f2-due{display:flex;align-items:center;justify-content:space-between;gap:.6rem;
+  border-color:#e8ad55;background:#FBEED7}
+.f2-card button{width:auto;min-height:44px;margin:0;padding:.5rem 1rem;border:1px solid #C8611B;
+  border-radius:999px;background:#C8611B;color:#fff;font:800 .95rem Nunito,system-ui,sans-serif;
+  cursor:pointer;transition:transform .12s}
+.f2-card button:active{transform:scale(.96)}
+.f2-card label{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.35rem 0}
+.f2-card select,.f2-card input[type=date]{width:11rem;max-width:60%;margin:0;padding:.5rem;
+  border:1px solid #e3b77c;border-radius:12px;background:#fff;color:#4a2c1d}
+.f2-card input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:#C8611B}
+.f2-exam{width:max-content;max-width:100%;margin:.5rem auto;padding:.35rem .9rem;border:1px solid #f0cf9f;
+  border-radius:999px;background:#FBEED7;color:#9a4a10;font:800 .85rem Nunito,system-ui,sans-serif}
+@media(prefers-reduced-motion:reduce){
+  .qz button.f2-skip,.f2-card button{transition:none}
+  .qz button.f2-skip:active,.f2-card button:active{transform:none}
+}
+</style>`);
+
+const F2_SRS='yumai_srs_v1', F2_PREFS='yumai_prefs_v1', F2_EXAM='yumai_exam_v1';
+function f2Read(key){
+  try{
+    const v=JSON.parse(localStorage.getItem(key)||'{}');
+    return v && typeof v==='object' && !Array.isArray(v) ? v : {};
+  }catch(e){
+    return {};
+  }
+}
+function f2Write(key,value){
+  try{ localStorage.setItem(key,JSON.stringify(value)); }catch(e){}
+}
+const f2Today=()=>{
+  const d=new Date();
+  d.setHours(0,0,0,0);
+  return d;
+};
+const f2Due=days=>{
+  const d=f2Today();
+  d.setDate(d.getDate()+days);
+  return d.getTime();
+};
+
+let f2Cur=null, f2Ok=false, f2Skipped=false, f2Review=null;
+
+// ----- SRS -----
+function f2Srs(key,ok,skipped){
+  const all=f2Read(F2_SRS);
+  let e=all[key];
+  const isLearned=!!S.p[key]?.L;
+  if(!ok){
+    if(skipped || e || isLearned) e={stage:0,dueAt:f2Due(1)};
+  }else if(!e){
+    if(isLearned) e={stage:0,dueAt:f2Due(3)};
+  }else if(e.dueAt<=Date.now()){
+    const stage=Math.min(3,e.stage+1);
+    e={stage,dueAt:f2Due([3,7,21,45][stage])};
+  }
+  if(e){
+    all[key]=e;
+    f2Write(F2_SRS,all);
+  }
+}
+// Daha önce öğrenilmiş kelimeleri takvime ekle
+(()=>{
+  const all=f2Read(F2_SRS);
+  learned().forEach(k=>{
+    if(!all[k]) all[k]={stage:0,dueAt:f2Due(3)};
+  });
+  f2Write(F2_SRS,all);
+})();
+const f2DueList=()=>Object.entries(f2Read(F2_SRS))
+  .filter(([k,e])=>by[k] && e.dueAt<=Date.now())
+  .sort((a,b)=>a[1].dueAt-b[1].dueAt)
+  .map(([k])=>k);
+
+const f2Count=ykCount;
+ykCount=(key,ok)=>{
+  f2Count(key,ok);
+  f2Ok=ok;
+  const skipped=f2Skipped;
+  queueMicrotask(()=>f2Srs(key,ok,skipped));
+};
+
+const f2Make=make;
+make=(w,t)=>{
+  const q=f2Make(w,t);
+  f2Cur={w,q,unscramble:q.q==='Unscramble the word.'};
+  f2Ok=false;
+  f2Skipped=false;
+  return q;
+};
+
+const f2Play=play;
+play=(...args)=>{
+  f2Review=null;
+  f2Play(...args);
+};
+
+function f2StartReview(){
+  const queue=f2DueList().slice(0,12);
+  if(!queue.length) return;
+  play(queue,false);
+  f2Review={total:queue.length,done:0,score:0};
+  f2Decorate();
+}
+function f2FinishReview(r){
+  save();
+  f2Review=null;
+  $('m').innerHTML=`
+    <div class="f2-card">
+      <h3>${y5t('Review complete','Tekrar tamamlandı')}</h3>
+      <p>${r.score} / ${r.total} ${y5t('correct','doğru')} · +${r.score*5} XP</p>
+      <button type="button" data-f2="home">${y5t('Home','Ana ekran')}</button>
+    </div>`;
+}
+
+// ----- Bilmiyorum / Geç -----
+function f2Skip(btn){
+  if($('n') || !f2Cur) return;
+  btn.disabled=true;
+  f2Skipped=true;
+  const key=f2Cur.w.w;
+  if(!Array.isArray(S.hardWords)) S.hardWords=[];
+  if(!S.hardWords.includes(key)) S.hardWords.push(key);
+  if($('in')){
+    $('in').value='—';
+    $('ck').click();
+  }else{
+    [...document.querySelectorAll('.qz .opt')]
+      .find(b=>b.dataset.v!==f2Cur.q.a)?.click();
+  }
+  save();
+}
+
+function f2Why(w){
+  const example=String(w.x||w.ex||'').replace(/\*/g,'');
+  return `
+    <div class="f2-why">
+      <b>${ykEsc(w.w)}</b>
+      <button type="button" data-say="${ykEsc(w.w)}"
+        aria-label="${y5t('Pronounce','Telaffuz et')}">${ykIcon}</button>
+      ${w.tr ? `<div>${ykEsc(w.tr)}</div>` : ''}
+      ${w.s ? `<div>= ${ykEsc(w.s)}</div>` : ''}
+      ${example ? `<div><i>${ykEsc(example)}</i></div>` : ''}
+    </div>`;
+}
+
+// ----- Soru ekranı -----
+function f2Quiz(){
+  const card=$('m').querySelector('.qz-card');
+  if(!card || !f2Cur) return;
+
+  card.classList.toggle('f2-nosay',f2Cur.unscramble);
+  let head=card.querySelector('.f2-head');
+  if(!head){
+    head=document.createElement('div');
+    head.className='f2-head';
+    head.innerHTML='<div class="f2-tools"></div>';
+    const cat=card.querySelector('.qz-cat');
+    card.prepend(head);
+    if(cat) head.prepend(cat);
+  }
+  const tools=head.querySelector('.f2-tools');
+  const say=card.querySelector('.yk-qsp');
+  const hard=card.querySelector('.hw-btn');
+  if(say && say.parentElement!==tools) tools.prepend(say);
+  if(hard && hard.parentElement!==tools) tools.append(hard);
+
+  if(f2Review){
+    const count=$('m').querySelector('.qz-count');
+    const text=`${Math.min(f2Review.done+($('n') ? 0 : 1),f2Review.total)} / ${f2Review.total}`;
+    if(count && count.textContent!==text) count.textContent=text;
+  }
+
+  const next=$('n');
+  if(!next){
+    const anchor=$('ck') || $('m').querySelector('.qz .opt')?.parentElement;
+    if(anchor && !$('m').querySelector('.f2-skip')){
+      const skip=document.createElement('button');
+      skip.type='button';
+      skip.className='f2-skip';
+      skip.textContent=y5t('Don’t know / Skip','Bilmiyorum / Geç');
+      anchor.after(skip);
+    }
+    return;
+  }
+
+  $('m').querySelector('.f2-skip')?.remove();
+  const fb=$('f')?.querySelector('.qz-fb');
+  if(!fb || fb.dataset.f2) return;
+  fb.dataset.f2='1';
+
+  if(f2Skipped){
+    document.querySelectorAll('.qz .opt.bad').forEach(b=>b.classList.remove('bad'));
+    if($('in')) $('in').value='';
+    const title=fb.querySelector('.qz-fb-head span');
+    if(title) title.textContent=y5t('No worries, you’ll see it again','Sorun değil, tekrar karşına çıkacak');
+  }
+  if(!f2Ok){
+    fb.querySelector('.qz-why')?.remove();
+    next.insertAdjacentHTML('beforebegin',f2Why(f2Cur.w));
+  }
+  if(f2Review){
+    const r=f2Review;
+    r.done++;
+    if(f2Ok) r.score++;
+    if(r.done>=r.total) next.onclick=()=>f2FinishReview(r);
+  }
+  if(f2Ok && f2Read(F2_PREFS).autoNext){
+    setTimeout(()=>{
+      if(next.isConnected) next.click();
+    },700);
+  }
+}
+
+// ----- Sınav sayacı -----
+function f2ExamText(){
+  const {name,date}=f2Read(F2_EXAM);
+  if(!['YDS','IELTS'].includes(name) || !date) return '';
+  const days=Math.round((new Date(date+'T00:00:00')-f2Today())/864e5);
+  if(!(days>0)) return '';
+  const left=W.length-learned().length;
+  const perDay=Math.min(30,Math.max(5,Math.ceil(left/days)));
+  const suffix=name==='YDS' ? "'ye" : "'e";
+  return y5t(
+    `${days} days to ${name} · ${perDay} new words a day`,
+    `${name}${suffix} ${days} gün · Günde ${perDay} yeni kelime`
+  );
+}
+
+function f2Pages(){
+  const badge=$('m').querySelector('.home-learned-wrap');
+  if(badge && !$('m').querySelector('.f2-exam')){
+    const text=f2ExamText();
+    if(text){
+      const el=document.createElement('div');
+      el.className='f2-exam';
+      el.textContent=text;
+      badge.after(el);
+    }
+  }
+
+  const learnPage=document.querySelector('.ln-page');
+  if(learnPage && !learnPage.querySelector('.f2-due')){
+    const n=f2DueList().length;
+    if(n){
+      const el=document.createElement('div');
+      el.className='f2-card f2-due';
+      el.innerHTML=`
+        <span>${y5t(
+          `Rusty words: ${n} waiting`,
+          `Paslananlar: ${n} kelime tekrar bekliyor`
+        )}</span>
+        <button type="button" data-f2="review">${y5t('Review','Tekrar Et')}</button>`;
+      const head=learnPage.querySelector('.y5-head');
+      if(head) head.after(el);
+      else learnPage.prepend(el);
+    }
+  }
+
+  const profile=document.querySelector('.pf-page');
+  if(profile && !profile.querySelector('.f2-settings')){
+    const exam=f2Read(F2_EXAM);
+    const el=document.createElement('div');
+    el.className='f2-card f2-settings';
+    el.innerHTML=`
+      <label>${y5t('Exam','Sınav')}
+        <select data-exam="name">
+          ${['Yok','YDS','IELTS'].map(v=>
+            `<option value="${v}" ${v===(exam.name||'Yok') ? 'selected' : ''}>${
+              v==='Yok' ? y5t('None','Yok') : v}</option>`
+          ).join('')}
+        </select>
+      </label>
+      <label>${y5t('Exam date','Sınav tarihi')}
+        <input type="date" data-exam="date" value="${ykEsc(exam.date||'')}">
+      </label>
+      <label>${y5t('Auto-advance on correct answer','Doğru cevapta otomatik geç')}
+        <input type="checkbox" data-pref="autoNext" ${f2Read(F2_PREFS).autoNext ? 'checked' : ''}>
+      </label>`;
+    profile.append(el);
+  }
+}
+
+function f2Decorate(){
+  f2Quiz();
+  f2Pages();
+}
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.exam){
+    f2Write(F2_EXAM,{name:'Yok',date:'',...f2Read(F2_EXAM),[t.dataset.exam]:t.value});
+  }else if(t.dataset.pref){
+    f2Write(F2_PREFS,{...f2Read(F2_PREFS),[t.dataset.pref]:t.checked});
+  }
+});
+
+document.addEventListener('click',e=>{
+  const skip=e.target.closest('.f2-skip');
+  if(skip){
+    f2Skip(skip);
+    return;
+  }
+  const action=e.target.closest('[data-f2="review"],[data-f2="home"]')?.dataset.f2;
+  if(action==='review') f2StartReview();
+  else if(action==='home') home();
+});
+
+new MutationObserver(f2Decorate).observe($('m'),{childList:true,subtree:true});
+
+// ===== Kart içi TR çevirisi (cevabı ifşa etmez) =====
+document.head.insertAdjacentHTML('beforeend',`
+<style>
+.qz button.qz-tr{background:#FAF5EB;color:#6f5a4a;border-color:#e3cfae}
+.qz button.qz-tr[aria-pressed="true"]{background:#FFF1E3;color:#8A3D00;border-color:#E8751A}
+.qz button.qz-tr[hidden]{display:none}
+.qz .f3-note{display:block;margin-top:.5rem;font:600 .82rem/1.35 Nunito,system-ui,sans-serif;
+  font-style:italic;color:#8a7361}
+</style>`);
+
+// yönerge: [Türkçe yönerge, Türkçe rozet, gövde türü]
+const F3_MAP={
+  'What does the highlighted word mean here?':['Vurgulanan kelime burada ne anlama geliyor?','ANLAM','sentence'],
+  'Which is closest in meaning to the highlighted word?':['Vurgulanan kelimeye anlamca en yakın olan hangisi?','EŞ ANLAM','sentence'],
+  'Which is the opposite of the highlighted word?':['Vurgulanan kelimenin zıt anlamlısı hangisi?','ZIT ANLAM','sentence'],
+  'Which word matches this definition?':['Bu tanıma hangi kelime uyar?','TANIM','definition'],
+  'Which word completes the sentence?':['Cümleyi hangi kelime tamamlar?','BOŞLUK DOLDURMA','sentence'],
+  'Type the word for this definition.':['Bu tanımın karşılığı olan kelimeyi yazın.','TANIM','definition'],
+  'Which word can replace this expression?':['Bu ifadenin yerine hangi kelime geçebilir?','EŞ ANLAM','definition'],
+  'Choose a synonym.':['Eş anlamlısını seçin.','EŞ ANLAM','keep'],
+  'Type the missing word.':['Eksik kelimeyi yazın.','BOŞLUK DOLDURMA','sentence'],
+  'Which word is the opposite of this?':['Bunun zıt anlamlısı hangi kelime?','ZIT ANLAM','opposite'],
+  'Choose the correct definition.':['Doğru tanımı seçin.','TANIM','options'],
+  'True or false?':['Doğru mu, yanlış mı?','DOĞRU / YANLIŞ','truefalse'],
+  'Type the word.':['Kelimeyi yazın.','TANIM','definition']
+};
+const F3_LABELS={
+  'Hard':'Zorlandım',
+  'Don’t know / Skip':'Bilmiyorum / Geç',
+  'Check':'Kontrol et',
+  'True':'Doğru',
+  'False':'Yanlış'
+};
+
+let isQuestionTr=false, f3Cur=null;
+
+const f3Make=make;
+make=(w,t)=>{
+  const q=f3Make(w,t);
+  isQuestionTr=false;
+  f3Cur={w,q,show:null};
+  return q;
+};
+
+const f3Norm=s=>String(s||'').trim().toLocaleLowerCase('tr');
+
+function shouldShowTrButton(question,card){
+  const {w,q}=question;
+  if(['What is the Turkish meaning?','Which Turkish meaning fits the highlighted word?',
+      'Unscramble the word.'].includes(q.q)) return false;
+  if(q.q==='True or false?'){
+    const quoted=String(q.body).match(/“([^”]*)”/)?.[1];
+    if(quoted && W.some(x=>x.tr===quoted)) return false;
+  }
+  const tr=f3Norm(w.tr);
+  if(!tr) return true;
+  const lines=card.innerText.split('\n').map(f3Norm);
+  return q.q==='Type the word.'
+    ? !lines.some(line=>line.includes(tr))
+    : !lines.includes(tr);
+}
+
+// Bir elemanı çevir veya özgün haline döndür (tekrar çağrılması güvenli)
+function f3Swap(el,text,note){
+  if(!el) return;
+  if(!isQuestionTr){
+    if(el.f3Html!=null){
+      el.innerHTML=el.f3Html;
+      el.f3Html=null;
+    }
+    return;
+  }
+  if(el.f3Html!=null) return;
+  el.f3Html=el.innerHTML;
+  if(text) el.textContent=text;
+  if(note){
+    const small=document.createElement('span');
+    small.className='f3-note';
+    small.textContent=note;
+    el.append(small);
+  }
+}
+
+// Buton yazıları: ikonlara dokunmadan yalnızca metni değiştirir
+function f3Buttons(){
+  document.querySelectorAll('.qz .hw-btn, .qz .f2-skip, .qz #ck, .qz .opt').forEach(btn=>{
+    const walker=document.createTreeWalker(btn,NodeFilter.SHOW_TEXT);
+    let node;
+    while((node=walker.nextNode())){
+      const text=node.nodeValue.trim();
+      if(isQuestionTr && F3_LABELS[text]){
+        node.f3Text=node.nodeValue;
+        node.nodeValue=node.nodeValue.replace(text,F3_LABELS[text]);
+      }else if(!isQuestionTr && node.f3Text!=null){
+        node.nodeValue=node.f3Text;
+        node.f3Text=null;
+      }
+    }
+  });
+}
+
+function f3Body(card,info){
+  const {w,q}=f3Cur;
+  const body=card.querySelector('p.text');
+  const kind=info[2];
+  const noSentence='Bu cümlenin Türkçe çevirisi henüz yok';
+  const sentence=()=>{
+    const tr=w.sentenceTr || w.hintTr;
+    f3Swap(body,tr,tr ? '' : noSentence);
+  };
+
+  if(kind==='definition'){
+    f3Swap(body,w.defTr || w.tr);
+  }else if(kind==='sentence'){
+    sentence();
+  }else if(kind==='opposite'){
+    const other=W.find(x=>f3Norm(x.w)===f3Norm(w.a));
+    f3Swap(body,other?.tr,other?.tr ? '' : 'Bu ifadenin Türkçe karşılığı henüz yok');
+  }else if(kind==='truefalse'){
+    const quoted=String(q.body).match(/“([^”]*)”/)?.[1];
+    const match=!String(q.body).startsWith('In this sentence') && W.find(x=>x.d===quoted);
+    if(match?.tr) f3Swap(body,`“${w.w}” şu anlama gelir: “${match.tr}”`);
+    else sentence();
+  }else if(kind==='options'){
+    card.closest('.qz').querySelectorAll('.opt').forEach(btn=>{
+      const match=W.find(x=>x.d===btn.dataset.v);
+      if(match?.tr) f3Swap(btn.lastElementChild,match.tr);
+    });
+  }
+}
+
+function f3Apply(){
+  const btn=document.querySelector('.qz #tr');
+  const card=document.querySelector('.qz .qz-card');
+  if(!btn || !card || !f3Cur) return;
+  $('trt')?.remove();
+
+  if(f3Cur.show===null) f3Cur.show=shouldShowTrButton(f3Cur,card);
+  if(btn.hidden===f3Cur.show) btn.hidden=!f3Cur.show;
+  btn.setAttribute('aria-pressed',String(isQuestionTr));
+  btn.setAttribute('aria-label',isQuestionTr ? 'İngilizceye dön' : 'Soruyu Türkçeye çevir');
+  if(!f3Cur.show) return;
+
+  const info=F3_MAP[f3Cur.q.q];
+  if(info){
+    f3Swap(card.querySelector('h3'),info[0]);
+    f3Swap(card.querySelector('.qz-cat'),info[1]);
+    f3Body(card,info);
+  }else{
+    f3Swap(card.querySelector('p.text'),'','Bu sorunun Türkçe çevirisi henüz yok');
+  }
+  f3Buttons();
+}
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.qz #tr')) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  isQuestionTr=!isQuestionTr;
+  f3Apply();
+},true);
+
+new MutationObserver(f3Apply).observe($('m'),{childList:true,subtree:true});
+
+// ===== Faz 3: Collocation modu, EN Tanım modu, nötr Skip =====
+document.head.insertAdjacentHTML('beforeend',`
+<style>
+.f4-hide{display:none!important}
+.f4-card{margin:.6rem 0;padding:.85rem;border:1px solid #ecdfc8;border-radius:18px;background:#FAF5EB;
+  color:#4a2c1d;text-align:left;font-family:Nunito,system-ui,sans-serif}
+.f4-card label{display:flex;align-items:center;justify-content:space-between;gap:.6rem;font-weight:800}
+.f4-card input{width:26px;height:26px;margin:0;flex:none;accent-color:#C8611B}
+.f4-card small{display:block;opacity:1;color:#6f5a4a}
+#m button.f4-start{margin:.6rem 0;padding:.9rem;border:2px solid #D9823A;border-radius:18px;
+  background:#FBEED7;color:#4a2c1d;font:800 1rem Nunito,system-ui,sans-serif}
+.cl{color:#4a2c1d;text-align:left;font-family:Nunito,system-ui,sans-serif}
+.cl *{font-family:Nunito,system-ui,sans-serif}
+.cl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800}
+.cl .cl-top button{width:auto;min-width:48px;min-height:44px;margin:0;padding:.4rem .8rem;
+  border:1px solid #e3cfae;border-radius:999px;background:#FAF5EB;color:#6f5a4a;font-weight:800}
+.cl .cl-top button[aria-pressed="true"]{background:#FFF1E3;color:#8A3D00;border-color:#E8751A}
+.cl-q{margin:.8rem 0;padding:1rem;border:2px solid #EADCCB;border-bottom-width:4px;border-radius:22px;background:#fff}
+.cl-q small{font-weight:800;color:#7A5230;opacity:1}
+.cl-q p{font-size:1.2rem;font-weight:700;margin:.5rem 0}
+.cl-q .cl-tr{font-size:1rem;font-weight:600;color:#6f5a4a}
+.cl button.cl-opt,.cl button.cl-skip,.cl button.cl-next{border-radius:16px;font-weight:800;
+  transition:transform .12s}
+.cl button.cl-opt{border:2px solid #EADCCB;background:#fff;color:#4a2c1d}
+.cl button.cl-opt.good{background:#E8F7EE;border-color:#2E9B5B;color:#14532D}
+.cl button.cl-opt.bad{background:#FDECEC;border-color:#D9534F;color:#7A1F1D}
+.cl button.cl-skip{border:1px solid #e3cfae;background:#FAF5EB;color:#6f5a4a}
+.cl button.cl-next{border:0;background:#C8611B;color:#fff}
+.cl button:active{transform:scale(.97)}
+.cl-fb{margin:.7rem 0;padding:.8rem;border-radius:18px;border-top:4px solid;font-weight:700}
+.cl-fb.good{background:#E8F7EE;border-color:#2E9B5B;color:#14532D}
+.cl-fb.bad{background:#FDECEC;border-color:#D9534F;color:#7A1F1D}
+.cl-fb.skip{background:#EEF3F8;border-color:#5E7EA1;color:#2F465E}
+.cl button.cl-next.skip,#m button.is-skipped-next{background:#567596!important;border-color:#567596!important;color:#fff!important}
+@media(hover:hover){
+  .cl button.cl-next.skip:hover,#m button.is-skipped-next:hover{background:#47627F!important}
+}
+#m .qz-fb.is-skipped{background:#EEF3F8!important;border-color:#5E7EA1!important;color:#2F465E!important}
+#m .qz-fb.is-skipped *:not(button):not(button *):not(.f2-why):not(.f2-why *){color:#2F465E!important}
+#m input.is-skipped-input{background:#F3F6FA!important;border-color:#8EA4BD!important;color:#2F465E!important}
+@media(prefers-reduced-motion:reduce){
+  .cl button{transition:none}
+  .cl button:active{transform:none}
+}
+</style>`);
+
+const COLLOCATION_ITEMS=[
+{sentence:"No child should be deprived _____ a basic education.",sentenceTr:"Hiçbir çocuk temel eğitimden yoksun bırakılmamalıdır.",answer:"of",options:["of","from","off","to"],tr:"... -den yoksun bırakmak",note:"deprive + of"},
+{sentence:"Many rural households still rely _____ firewood for cooking.",sentenceTr:"Birçok kırsal hane yemek pişirmek için hâlâ oduna bel bağlıyor.",answer:"on",options:["on","of","at","to"],tr:"... -e güvenmek, bağımlı olmak",note:"rely + on"},
+{sentence:"Some patients find it hard to cope _____ chronic pain.",sentenceTr:"Bazı hastalar kronik ağrıyla başa çıkmakta zorlanır.",answer:"with",options:["with","to","of","at"],tr:"... ile başa çıkmak",note:"cope + with"},
+{sentence:"All factories must comply _____ the new safety regulations.",sentenceTr:"Tüm fabrikalar yeni güvenlik yönetmeliklerine uymak zorundadır.",answer:"with",options:["with","to","of","for"],tr:"... -e uymak",note:"comply + with"},
+{sentence:"Participants were asked to adhere _____ the diet for six weeks.",sentenceTr:"Katılımcılardan altı hafta boyunca diyete bağlı kalmaları istendi.",answer:"to",options:["to","on","at","of"],tr:"... -e bağlı kalmak",note:"adhere + to"},
+{sentence:"Many of these conflicts stem _____ competition over scarce water.",sentenceTr:"Bu çatışmaların birçoğu kıt su için yapılan rekabetten kaynaklanır.",answer:"from",options:["from","of","at","to"],tr:"... -den kaynaklanmak",note:"stem + from"},
+{sentence:"Air pollution can contribute _____ heart disease.",sentenceTr:"Hava kirliliği kalp hastalığına katkıda bulunabilir.",answer:"to",options:["to","for","of","at"],tr:"... -e katkıda bulunmak, yol açmak",note:"contribute + to"},
+{sentence:"Visitors are asked to refrain _____ touching the exhibits.",sentenceTr:"Ziyaretçilerden sergilenen eserlere dokunmaktan kaçınmaları isteniyor.",answer:"from",options:["from","of","to","at"],tr:"... -den kaçınmak",note:"refrain + from"},
+{sentence:"Budget cuts may result _____ thousands of job losses.",sentenceTr:"Bütçe kesintileri binlerce iş kaybıyla sonuçlanabilir.",answer:"in",options:["in","at","of","on"],tr:"... ile sonuçlanmak",note:"result + in"},
+{sentence:"Renewables now account _____ a large share of the country’s electricity.",sentenceTr:"Yenilenebilir kaynaklar artık ülke elektriğinin büyük bir bölümünü oluşturuyor.",answer:"for",options:["for","of","at","to"],tr:"... oluşturmak, açıklamak",note:"account + for"},
+{sentence:"Scientists attribute the rise in sea levels largely _____ climate change.",sentenceTr:"Bilim insanları deniz seviyesindeki yükselmeyi büyük ölçüde iklim değişikliğine bağlıyor.",answer:"to",options:["to","of","at","with"],tr:"... -e atfetmek, bağlamak",note:"attribute + to"},
+{sentence:"Elderly people are more susceptible _____ infection.",sentenceTr:"Yaşlılar enfeksiyona daha yatkındır.",answer:"to",options:["to","for","at","with"],tr:"... -e yatkın, açık",note:"susceptible + to"},
+{sentence:"The new software is not compatible _____ older devices.",sentenceTr:"Yeni yazılım eski cihazlarla uyumlu değil.",answer:"with",options:["with","at","of","from"],tr:"... ile uyumlu",note:"compatible + with"},
+{sentence:"Low-lying areas are prone _____ flooding.",sentenceTr:"Alçak bölgeler sele yatkındır.",answer:"to",options:["to","for","of","at"],tr:"... -e eğilimli",note:"prone + to"},
+{sentence:"Few consumers are aware _____ the environmental cost of fast fashion.",sentenceTr:"Çok az tüketici hızlı modanın çevresel maliyetinin farkında.",answer:"of",options:["of","from","to","at"],tr:"... -in farkında",note:"aware + of"},
+{sentence:"The committee consists _____ seven independent experts.",sentenceTr:"Komite yedi bağımsız uzmandan oluşuyor.",answer:"of",options:["of","from","at","on"],tr:"... -den oluşmak",note:"consist + of"},
+{sentence:"The unions insist _____ a written guarantee.",sentenceTr:"Sendikalar yazılı bir güvence konusunda ısrar ediyor.",answer:"on",options:["on","at","of","to"],tr:"... -de ısrar etmek",note:"insist + on"},
+{sentence:"Over two hundred volunteers agreed to participate _____ the study.",sentenceTr:"İki yüzden fazla gönüllü çalışmaya katılmayı kabul etti.",answer:"in",options:["in","at","to","of"],tr:"... -e katılmak",note:"participate + in"},
+{sentence:"Some species cannot adapt _____ rapid changes in temperature.",sentenceTr:"Bazı türler hızlı sıcaklık değişimlerine uyum sağlayamaz.",answer:"to",options:["to","at","of","with"],tr:"... -e uyum sağlamak",note:"adapt + to"},
+{sentence:"Patients must abstain _____ alcohol before the operation.",sentenceTr:"Hastalar ameliyattan önce alkolden uzak durmalıdır.",answer:"from",options:["from","of","to","at"],tr:"... -den uzak durmak",note:"abstain + from"},
+{sentence:"Bright screens at night can interfere _____ normal sleep patterns.",sentenceTr:"Geceleri parlak ekranlar normal uyku düzenini bozabilir.",answer:"with",options:["with","to","at","of"],tr:"... -i aksatmak, bozmak",note:"interfere + with"},
+{sentence:"It is often difficult to distinguish a genuine painting _____ a skilful copy.",sentenceTr:"Gerçek bir tabloyu ustaca yapılmış bir kopyadan ayırmak çoğu zaman zordur.",answer:"from",options:["from","of","to","at"],tr:"... -den ayırt etmek",note:"distinguish + from"},
+{sentence:"She devoted most of her career _____ the study of rare diseases.",sentenceTr:"Kariyerinin büyük bölümünü nadir hastalıkların incelenmesine adadı.",answer:"to",options:["to","for","at","of"],tr:"... -e adamak",note:"devote + to"},
+{sentence:"Local residents strongly object _____ the construction of a new airport.",sentenceTr:"Yöre sakinleri yeni bir havalimanı yapılmasına şiddetle karşı çıkıyor.",answer:"to",options:["to","at","of","on"],tr:"... -e karşı çıkmak",note:"object + to"},
+{sentence:"Higher sales in Asia helped to compensate _____ losses in Europe.",sentenceTr:"Asya’daki satış artışı Avrupa’daki kayıpları telafi etmeye yardımcı oldu.",answer:"for",options:["for","of","to","at"],tr:"... -i telafi etmek",note:"compensate + for"},
+{sentence:"The festival is timed to coincide _____ the spring harvest.",sentenceTr:"Festival, bahar hasadıyla aynı zamana denk gelecek şekilde planlanıyor.",answer:"with",options:["with","to","of","for"],tr:"... ile aynı zamana denk gelmek",note:"coincide + with"},
+{sentence:"In the end, reason prevailed _____ fear.",sentenceTr:"Sonunda akıl korkuya üstün geldi.",answer:"over",options:["over","from","to","of"],tr:"... -e üstün gelmek",note:"prevail + over"},
+{sentence:"The economy is slowly beginning to emerge _____ a long recession.",sentenceTr:"Ekonomi uzun bir durgunluktan yavaş yavaş çıkmaya başlıyor.",answer:"from",options:["from","of","at","to"],tr:"... -den çıkmak",note:"emerge + from"},
+{sentence:"Many medical terms are derived _____ Greek.",sentenceTr:"Birçok tıp terimi Yunancadan türemiştir.",answer:"from",options:["from","of","at","to"],tr:"... -den türemek",note:"derive + from"},
+{sentence:"Many coastal cities are vulnerable _____ rising sea levels.",sentenceTr:"Birçok kıyı kenti yükselen deniz seviyelerine karşı savunmasızdır.",answer:"to",options:["to","of","at","by"],tr:"... karşı savunmasız",note:"vulnerable + to"}
+];
+
+// ----- Collocation oturumu -----
+let f4S=null;
+const f4Mix=a=>{
+  const b=[...a];
+  for(let i=b.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [b[i],b[j]]=[b[j],b[i]];
+  }
+  return b;
+};
+
+function f4Start(){
+  f4S={list:f4Mix(COLLOCATION_ITEMS).slice(0,10),i:0,good:0,bad:0,skip:0};
+  y5Shell(false);
+  f4Load();
+}
+
+function f4Load(){
+  const item=f4S.list[f4S.i];
+  f4S.opts=f4Mix(item.options);
+  f4S.pick=undefined;
+  f4S.tr=false;
+  f4Render();
+  window.scrollTo(0,0);
+}
+
+function f4Render(){
+  const {list,i,opts,pick,tr}=f4S;
+  const item=list[i];
+  const done=pick!==undefined;
+  const t=(en,trText)=>tr ? trText : y5t(en,trText);
+  const state=pick===null ? 'skip' : pick===item.answer ? 'good' : 'bad';
+  const title={
+    good:t('Correct!','Doğru!'),
+    bad:t('Not quite','Yanlış'),
+    skip:t('No worries','Sorun değil')
+  }[state];
+
+  $('m').innerHTML=`
+    <div class="cl">
+      <div class="cl-top">
+        <button type="button" data-f4="exit" aria-label="${y5t('Back','Geri')}">←</button>
+        <span>${i+1} / ${list.length}</span>
+        <button type="button" data-f4="tr" aria-pressed="${tr}">TR</button>
+      </div>
+      <div class="cl-q">
+        <small>${t('COLLOCATION','EDAT & KALIP')}</small>
+        <div>${t('Choose the missing preposition.','Eksik edatı seçin.')}</div>
+        <p>${item.sentence}</p>
+        ${tr ? `<p class="cl-tr">${item.sentenceTr}</p>` : ''}
+      </div>
+      ${opts.map(o=>{
+        let cls='';
+        if(done && o===item.answer) cls='good';
+        else if(done && o===pick) cls='bad';
+        return `<button type="button" class="cl-opt ${cls}" data-f4="opt" data-v="${o}" ${done ? 'disabled' : ''}>${o}</button>`;
+      }).join('')}
+      ${done ? `
+        <div class="cl-fb ${state}">
+          <div>${state==='skip' ? 'ⓘ ' : ''}${title}</div>
+          <div>${t('Answer','Cevap')}: ${item.answer}</div>
+          <div>${item.tr} · ${item.note}</div>
+        </div>
+        <button type="button" class="cl-next ${state==='skip' ? 'skip' : ''}" data-f4="next">${t('Next','Devam')}</button>
+      ` : `
+        <button type="button" class="cl-skip" data-f4="skip">${t('Don’t know / Skip','Bilmiyorum / Geç')}</button>
+      `}
+    </div>`;
+}
+
+function f4Summary(){
+  const {good,bad,skip}=f4S;
+  $('m').innerHTML=`
+    <div class="cl">
+      <div class="cl-q">
+        <p>${y5t('Session complete','Oturum tamamlandı')}</p>
+        <div>${y5t('Correct','Doğru')}: <b>${good}</b></div>
+        <div>${y5t('Wrong','Yanlış')}: <b>${bad}</b></div>
+        <div>${y5t('Skipped','Geçilen')}: <b>${skip}</b></div>
+      </div>
+      <button type="button" class="cl-next" data-f4="again">${y5t('Play again','Tekrar oyna')}</button>
+      <button type="button" class="cl-skip" data-f4="exit">${y5t('Back to Learn','Öğren’e dön')}</button>
+    </div>`;
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-f4]');
+  if(!b) return;
+  const a=b.dataset.f4;
+  if(a==='start' || a==='again') return f4Start();
+  if(a==='exit') return y5Go('learn');
+  if(!f4S) return;
+  if(a==='tr'){
+    f4S.tr=!f4S.tr;
+    f4Render();
+  }else if((a==='opt' || a==='skip') && f4S.pick===undefined){
+    f4S.pick=a==='skip' ? null : b.dataset.v;
+    if(a==='skip') f4S.skip++;
+    else if(f4S.pick===f4S.list[f4S.i].answer) f4S.good++;
+    else f4S.bad++;
+    f4Render();
+  }else if(a==='next'){
+    f4S.i++;
+    if(f4S.i<f4S.list.length) f4Load();
+    else f4Summary();
+  }
+});
+
+// ----- EN Tanım (IELTS) -----
+const F4_DEF_TYPES=[
+  'Which word matches this definition?',
+  'Choose the correct definition.',
+  'Type the word for this definition.',
+  'Type the word.'
+];
+let f4Cur=null;
+const f4Make=make;
+make=(w,t)=>{
+  const q=f4Make(w,t);
+  const on=!!(f2Read(F2_PREFS).enDefMode && w.d && F4_DEF_TYPES.includes(q.q));
+  if(on && q.q!=='Choose the correct definition.') q.body=w.d;
+  f4Cur={w,on};
+  return q;
+};
+
+function f4EnDef(){
+  if(!f4Cur || !f4Cur.on) return;
+  const card=$('m').querySelector('.qz .qz-card');
+  if(!card) return;
+  const tr=f3Norm(f4Cur.w.tr);
+  if(!tr) return;
+
+  if(!$('n')){
+    if(card.dataset.f4) return;
+    card.dataset.f4='1';
+    card.querySelectorAll('*').forEach(el=>{
+      if(el.matches('p.text, h3, .qz-cat, button, button *')) return;
+      const own=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.nodeValue).join(' ');
+      if(f3Norm(own).includes(tr)) el.classList.add('f4-hide');
+    });
+    if(f3Cur){
+      f3Cur.show=null;
+      f3Apply();
+    }
+    return;
+  }
+
+  card.querySelectorAll('.f4-hide').forEach(el=>el.classList.remove('f4-hide'));
+  const fb=$('f')?.querySelector('.qz-fb');
+  if(fb && !fb.querySelector('.f2-why, .f4-tr')){
+    const line=document.createElement('div');
+    line.className='f4-tr';
+    line.textContent=`${f4Cur.w.w}: ${f4Cur.w.tr}`;
+    fb.append(line);
+  }
+}
+
+// ----- Normal soruda nötr Skip -----
+function f4Neutral(){
+  if(!f2Skipped) return;
+  const next=$('n');
+  const fb=$('f')?.querySelector('.qz-fb');
+  if(!next || !fb || fb.classList.contains('is-skipped')) return;
+  fb.classList.add('is-skipped');
+  next.classList.add('is-skipped-next');
+  $('in')?.classList.add('is-skipped-input');
+  const icon=fb.querySelector('.qz-fb-head svg');
+  if(icon){
+    icon.outerHTML=`<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg>`;
+  }
+}
+
+// ----- Öğren ekranı kartları -----
+function f4Learn(){
+  const page=$('m').querySelector('.ln-page');
+  if(!page || page.querySelector('.f4-box')) return;
+  const box=document.createElement('div');
+  box.className='f4-box';
+  box.innerHTML=`
+    <button type="button" class="f4-start" data-f4="start">${y5t('Prepositions & Collocations (10 questions)','Edat & Kalıp Modu (10 Soru)')}</button>
+    <div class="f4-card">
+      <label>${y5t('EN Definition (IELTS)','EN Tanım (IELTS)')}
+        <input type="checkbox" data-pref="enDefMode" ${f2Read(F2_PREFS).enDefMode ? 'checked' : ''}>
+      </label>
+      <small>${y5t('Turkish hints are hidden for words with an English definition.','İngilizce tanımı olan kelimelerde Türkçe ipucu gizlenir.')}</small>
+    </div>`;
+  const head=page.querySelector('.y5-head');
+  if(head) head.after(box);
+  else page.prepend(box);
+}
+
+new MutationObserver(()=>{
+  f4Learn();
+  f4EnDef();
+  f4Neutral();
+}).observe($('m'),{childList:true,subtree:true});
+
+// ===== Öğren v5: yerleşim =====
+document.head.insertAdjacentHTML('beforeend',`
+<style>
+#m .ln-page{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+#m .ln-page .f5-progress{padding:.9rem 1rem;text-align:left}
+.f5-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.f5-title{display:flex;align-items:center;gap:.4rem;min-width:0;font-weight:800}
+.f5-title .pf-ic{font-size:1.35rem;color:#C8611B}
+.f5-pill{flex:none;padding:.1rem .55rem;border:1px solid #f0cf9f;border-radius:999px;
+  background:#FBEED7;color:#9a4a10;font-size:.72rem;font-weight:800;white-space:nowrap}
+.f5-bar{height:12px;margin:.6rem 0 .5rem;overflow:hidden;border-radius:999px;background:#eadfca}
+.f5-bar i{display:block;height:100%;border-radius:999px;background:#E07A2B}
+.f5-note{display:block;color:#6f5a4a;font-size:.8rem;font-weight:700;line-height:1.4}
+
+#m .ln-page button.ln-btn.f5-hero{min-height:58px;margin:.7rem 0 .6rem;border-radius:18px;
+  font-size:1.2rem;box-shadow:0 6px 16px #6b3f1a26}
+.f5-sub{padding-left:.55rem;border-left:1px solid #ffffff66;font-size:.8rem;font-weight:700}
+
+.f5-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#m .ln-page button.ln-btn.f5-mode,
+#m .ln-page button.f4-start.f5-mode{
+  display:flex;align-items:center;justify-content:center;gap:.4rem;
+  width:100%;min-width:0;min-height:50px;margin:0;padding:.5rem .6rem;
+  border:1px solid #e3b77c;border-radius:16px;box-shadow:none;background:#FAF5EB;
+  color:#4a2c1d;font:700 14px/1.3 Nunito,system-ui,sans-serif;
+  white-space:normal;transition:transform .12s
+}
+#m .ln-page button.f4-start.f5-mode{margin-top:10px}
+#m .ln-page button.f5-mode .pf-ic{flex:none;font-size:1.15rem;color:#C8611B}
+#m .ln-page button.f5-mode:active{transform:scale(.97)}
+
+.f5-tools{margin:1rem 0 .3rem;text-align:left;color:#6f5a4a;font-size:12px;font-weight:800}
+#m .ln-page .f5-tools+.y5-grid{margin-top:0}
+
+#m .ln-page .f4-box{margin-top:.8rem}
+#m .ln-page .f4-box .f4-card{position:relative;margin:0;padding:12px 76px 12px 14px;border-radius:16px}
+#m .ln-page .f4-box label{display:block;font-size:.9rem;font-weight:800}
+#m .ln-page .f4-box small{display:block;opacity:1;font-size:11.5px;line-height:1.4}
+#m .ln-page .f4-box input[type="checkbox"]{
+  -webkit-appearance:none;appearance:none;position:absolute;right:14px;top:50%;
+  width:50px;height:30px;margin:-15px 0 0;padding:0;
+  border:1px solid #dcae72;border-radius:999px;background:#eadfca;cursor:pointer
+}
+#m .ln-page .f4-box input[type="checkbox"]::after{
+  content:"";position:absolute;left:2px;top:2px;width:24px;height:24px;
+  border-radius:50%;background:#fff;transition:transform .15s
+}
+#m .ln-page .f4-box input[type="checkbox"]:checked{background:#C8611B;border-color:#C8611B}
+#m .ln-page .f4-box input[type="checkbox"]:checked::after{transform:translateX(20px)}
+#m .ln-page .f4-box input[type="checkbox"]:focus-visible{outline:2px solid #E07A2B;outline-offset:2px}
+
+@media(prefers-reduced-motion:reduce){
+  #m .ln-page button.f5-mode,
+  #m .ln-page .f4-box input[type="checkbox"]::after{transition:none}
+  #m .ln-page button.f5-mode:active{transform:none}
+}
+</style>`);
+
+const F5_LINK=`<svg class="pf-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg>`;
+
+function f5Progress(card){
+  const m=card.textContent.match(/(\d+)\s*\/\s*(\d+)/);
+  if(!m) return;
+  const correct=Number(m[1]);
+  const total=Number(m[2]);
+  const pct=total ? Math.min(100,Math.round(correct/total*100)) : 0;
+  const per=goal();
+  const words=Math.round(total/per);
+  const rounds=Number(S.runs)||0;
+  const cheer=
+    correct>=total ? y5t('Set complete!','Set tamam!') :
+    correct*2>=total ? y5t('Over halfway!','Yarıyı geçtin!') :
+    correct>0 ? y5t('Great start!','Harika başlangıç!') :
+    y5t('Let’s begin!','Hadi başla!');
+
+  [...card.children].forEach(el=>el.classList.add('f4-hide'));
+  card.classList.add('f5-progress');
+  card.insertAdjacentHTML('beforeend',`
+    <div class="f5-row">
+      <span class="f5-title">
+        ${PF.paw}
+        <span>${y5t('Current set','Aktif set')}</span>
+        <span class="f5-pill">${y5t(`${pct}%`,`%${pct}`)}</span>
+      </span>
+      <span class="f5-pill">${y5t(
+        rounds===1 ? '1 round' : `${rounds} rounds`,
+        `${rounds} oturum`
+      )}</span>
+    </div>
+    <div class="f5-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
+      <i style="width:${pct}%"></i>
+    </div>
+    <span class="f5-note">${y5t(
+      `${correct} / ${total} correct (${words} words × ${per}) · ${cheer}`,
+      `${correct} / ${total} doğru (${words} kelime × ${per}) · ${cheer}`
+    )}</span>`);
+}
+
+function f5Layout(){
+  const page=$('m').querySelector('.ln-page');
+  if(!page || page.dataset.f5) return;
+
+  const head=page.querySelector('.y5-head');
+  const card=page.querySelector('.ln-card');
+  const box=page.querySelector('.f4-box');
+  const main=$('a');
+  const more=$('b');
+  const review=$('c');
+  const colloc=box?.querySelector('.f4-start');
+  if(!card || !box || !main || !more || !review || !colloc) return;
+  page.dataset.f5='1';
+
+  f5Progress(card);
+
+  main.classList.add('f5-hero');
+  main.insertAdjacentHTML('beforeend',
+    `<span class="f5-sub">${y5t('12 questions','12 soru')}</span>`);
+
+  const pair=document.createElement('div');
+  pair.className='f5-pair';
+  [more,review].forEach(btn=>{
+    btn.classList.add('f5-mode');
+    pair.append(btn);
+  });
+
+  colloc.classList.add('f5-mode');
+  colloc.innerHTML=`
+    ${F5_LINK}
+    <span>${y5t('Prepositions & Collocations','Edat & Kalıp Modu')}</span>
+    <span class="f5-pill">${y5t('10 Q','10 Soru')}</span>`;
+
+  const hint=box.querySelector('small');
+  if(hint){
+    hint.textContent=y5t(
+      'Hides Turkish hints when EN definition exists',
+      'İngilizce tanımı olanlarda Türkçe ipucu gizlenir'
+    );
+  }
+
+  const grid=page.querySelector('.ln-tile')?.parentElement;
+  const tools=document.createElement('h3');
+  tools.className='f5-tools';
+  tools.textContent=y5t('Tools','Araçlar');
+
+  const top=[card,main,pair,colloc,$('msg'),grid ? tools : null,grid].filter(Boolean);
+  const rest=[...page.children].filter(
+    el=>el!==head && el!==box && !top.includes(el)
+  );
+  page.append(...top,...rest,box);
+}
+
+new MutationObserver(f5Layout).observe($('m'),{childList:true,subtree:true});
+
+// ===== Kedi vitrini =====
+document.head.insertAdjacentHTML('beforeend',`
+<style>
+#m:has(.f6-wrap){padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.f6-wrap,.f6-modal{color:#4a2c1d;font-family:Nunito,system-ui,sans-serif}
+.f6-wrap *,.f6-modal *{box-sizing:border-box;font-family:Nunito,system-ui,sans-serif}
+
+.f6-sum{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px;text-align:left;
+  border:2px solid #EADCCB;border-bottom-width:4px;border-radius:22px;background:#FAF5EB}
+.f6-sum .mascot.thumb{width:84px;height:84px;border-radius:50%;animation:f6Breathe 3s ease-in-out infinite}
+.f6-info{flex:1;min-width:0}
+.f6-line{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:800}
+.f6-pill{flex:none;padding:2px 9px;border:1px solid #f0cf9f;border-radius:999px;
+  background:#FBEED7;color:#8A4A12;font-size:12px;font-weight:800;white-space:nowrap}
+.f6-muted{display:block;color:#6f5a4a;font-size:12px;font-weight:700}
+.f6-bar{display:block;height:8px;margin:6px 0 4px;overflow:hidden;border-radius:999px;background:#eadfca}
+.f6-bar i{display:block;height:100%;background:#D9702A;transform-origin:left}
+
+.f6-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.f6-grid button.f6-card{display:flex;flex-direction:column;align-items:center;gap:6px;
+  width:100%;min-width:0;margin:0;padding:14px 10px;border:2px solid #EADCCB;border-bottom-width:4px;
+  border-radius:20px;background:#fff;color:#4a2c1d;text-align:center;transition:transform .12s}
+.f6-grid button.f6-card:active{transform:scale(.97)}
+.f6-grid button.f6-card.on{border-color:#C8611B;background:#FFF7EC}
+.f6-tag{align-self:flex-end;padding:1px 8px;border-radius:999px;background:#F6EDD9;
+  color:#6f5a4a;font-size:11px;font-weight:800}
+.f6-card.on .f6-tag{background:#C8611B;color:#fff}
+.f6-card .mascot.thumb{width:clamp(88px,24vw,112px);height:clamp(88px,24vw,112px);border-radius:18px}
+.f6-card b{font-size:14.5px;line-height:1.3}
+.f6-card .f6-bar{width:100%;margin:0}
+.f6-locked .mascot{opacity:.55;filter:grayscale(.55)}
+
+.f6-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:#3b251873;animation:f6Fade .18s ease-out}
+.f6-box{position:relative;width:100%;max-width:340px;max-height:90dvh;overflow:auto;
+  padding:20px 16px 16px;text-align:center;border:2px solid #EADCCB;border-radius:26px;
+  background:#fbf6ec;animation:f6Up .22s ease-out}
+.f6-modal button{width:100%;margin:8px 0 0;border-radius:16px;font-weight:800}
+.f6-modal button.f6-x{position:absolute;z-index:2;top:8px;right:8px;width:44px;height:44px;margin:0;
+  padding:0;border:0;background:#F6EDD9;color:#4a2c1d;font-size:22px}
+.f6-modal button.f6-stage{display:block;width:200px;height:200px;margin:0 auto;padding:16px;border:0;
+  border-radius:50%;background:radial-gradient(circle,#ffe7b8 35%,#fbf6ec 70%)}
+.f6-sway{display:block;animation:f6Sway 3s ease-in-out infinite}
+.f6-jump{display:block}
+.f6-jump.go{animation:f6Jump .5s ease-out}
+.f6-stage .mascot.thumb{width:164px;height:164px;border-radius:24px}
+.f6-modal h3{margin:8px 0 6px;font-size:1.3rem}
+.f6-modal button.f6-main{border:0;background:#C8611B;color:#fff}
+.f6-modal button.f6-main.done{background:#2E7D4F;opacity:1}
+.f6-modal button.f6-main.locked{background:#E8E0D2;color:#6f5a4a;opacity:1}
+.f6-modal button.f6-sec{border:2px solid #EADCCB;background:#fff;color:#4a2c1d}
+.f6-modal button.f6-link{border:0;background:none;color:#8A4A12;font-size:13px;text-decoration:underline}
+.f6-ring{display:block;width:92px;height:92px;margin:10px auto 4px}
+
+@keyframes f6Breathe{50%{transform:scale(1.04)}}
+@keyframes catSway{
+  0%,100%{transform:rotate(-2.5deg) translateY(0)}
+  50%{transform:rotate(2.5deg) translateY(-6px)}
+}
+.f6-sway{animation-name:catSway}
+@keyframes f6Jump{40%{transform:scale(1.14)}70%{transform:scale(.96)}}
+@keyframes f6Fade{from{opacity:0}}
+@keyframes f6Up{from{opacity:0;transform:translateY(24px)}}
+
+@media(prefers-reduced-motion:reduce){
+  .f6-sum .mascot.thumb,.f6-sway,.f6-jump.go,.f6-modal,.f6-box{animation:none}
+  .f6-grid button.f6-card{transition:none}
+  .f6-grid button.f6-card:active{transform:none}
+}
+</style>`);
+
+const F6_KEY='yumai_selected_cat_v1';
+const F6_EN=['Tiny Kitten','Cream Kitten','Tabby','Ginger Cat','Tuxedo Cat','Siamese','Van Cat',
+  'Angora','British Blue','Persian','Calico','Scottish Fold','Lynx','Ocelot','Serval','Caracal',
+  'Cheetah','Leopard','Jaguar','Puma','Snow Leopard','Black Panther','Tiger','White Tiger',
+  'Lion','King Lion','Queen Lion'];
+
+const f6Name=i=>y5t(F6_EN[i]||B[i][1],B[i][1]);
+const f6Num=n=>n.toLocaleString(y5t('en-US','tr-TR'));
+const f6Open=i=>i>=0 && level()[0]>=LV[i];
+const f6Left=i=>Math.max(0,xpFor(LV[i])-S.xp);
+const f6Pic=i=>mascot(i,`Lv. ${LV[i]}`,'thumb').replace(/<img /g,'<img loading="lazy" ');
+const f6Bar=r=>`<span class="f6-bar"><i style="transform:scaleX(${Math.max(0,Math.min(1,r))})"></i></span>`;
+
+function f6Saved(){
+  try{
+    return (typeof safeGet==='function' ? safeGet(F6_KEY) : localStorage.getItem(F6_KEY)) || '';
+  }catch(e){
+    return '';
+  }
+}
+function f6Save(value){
+  try{
+    if(typeof safeSet==='function') safeSet(F6_KEY,value);
+    else localStorage.setItem(F6_KEY,value);
+  }catch(e){}
+}
+function getActiveHomeCat(){
+  const i=B.findIndex(b=>b[0]===f6Saved());
+  return f6Open(i) ? i : rank(level()[0]);
+}
+function selectHomeCat(catId){
+  const i=B.findIndex(b=>b[0]===catId);
+  if(!f6Open(i)) return false;
+  f6Save(catId);
+  f6Fill();
+  if($('m').querySelector('.y5-home')) home();
+  return true;
+}
+
+// Ana ekran: rastgele yerine seçili kedi (Developer önizlemesi korunur)
+bigCat=count=>{
+  const i=preview>=0 ? preview : getActiveHomeCat();
+  lastCat=i;
+  return mascot(i,count,'head',
+    `onclick="this.classList.remove('hop');this.getBoundingClientRect();this.classList.add('hop')"`);
+};
+
+function f6Fill(){
+  const wrap=$('m').querySelector('.f6-wrap');
+  if(!wrap) return;
+  const lv=level()[0];
+  const active=getActiveHomeCat();
+  const count=rank(lv)+1;
+  const next=count<B.length ? count : -1;
+  let progress=`<span class="f6-pill">${y5t('All cats unlocked!','Tüm kediler açık!')}</span>`;
+  if(next>=0){
+    const from=xpFor(LV[count-1]);
+    const span=xpFor(LV[next])-from;
+    progress=f6Bar((S.xp-from)/span)+
+      `<span class="f6-muted">${y5t(
+        `${f6Num(f6Left(next))} XP to the next cat`,
+        `Sonraki kediye ${f6Num(f6Left(next))} XP`
+      )}</span>`;
+  }
+
+  wrap.innerHTML=`
+    <div class="f6-sum">
+      ${f6Pic(active)}
+      <div class="f6-info">
+        <div class="f6-line">
+          <span>${y5t('Home','Ana Ekranda')}: ${f6Name(active)}</span>
+          <span class="f6-pill">Lv. ${lv}</span>
+        </div>
+        <span class="f6-muted">${f6Num(S.xp)} XP · ${y5t(
+          `${count} / ${B.length} unlocked`,
+          `${count} / ${B.length} kedi açık`
+        )}</span>
+        ${progress}
+      </div>
+    </div>
+    <div class="f6-grid">
+      ${B.map((b,i)=>{
+        const open=f6Open(i);
+        const tag=i===active ? y5t('★ Active','★ Ana Ekranda') :
+          open ? y5t('Unlocked','Açık') : `🔒 Lv. ${LV[i]}`;
+        return `
+          <button type="button" class="f6-card ${i===active ? 'on' : ''} ${open ? '' : 'f6-locked'}"
+            data-f6="open" data-i="${i}">
+            <span class="f6-tag">${tag}</span>
+            ${f6Pic(i)}
+            <b>${f6Name(i)}</b>
+            ${open
+              ? `<span class="f6-muted">Lv. ${LV[i]} · ${f6Num(xpFor(LV[i]))} XP</span>`
+              : `${f6Bar(S.xp/xpFor(LV[i]))}
+                 <span class="f6-muted">${y5t(`${f6Num(f6Left(i))} XP left`,`${f6Num(f6Left(i))} XP kaldı`)}</span>`}
+          </button>`;
+      }).join('')}
+    </div>`;
+}
+
+// ----- Detay penceresi -----
+let f6Focus=null;
+
+function f6Close(){
+  const modal=document.querySelector('.f6-modal');
+  if(!modal) return;
+  modal.remove();
+  const card=$('m').querySelector(`.f6-card[data-i="${f6Focus}"]`);
+  if(card) card.focus({preventScroll:true});
+}
+
+function f6Show(i,message=''){
+  document.querySelector('.f6-modal')?.remove();
+  f6Focus=i;
+  const open=f6Open(i);
+  const active=i===getActiveHomeCat();
+  const pct=Math.min(100,Math.round(S.xp/(xpFor(LV[i])||1)*100));
+
+  const body=open ? `
+    <button type="button" class="f6-main ${active ? 'done' : ''}" data-f6="set" data-i="${i}"
+      ${active ? 'disabled' : ''}>
+      ${active ? y5t('✓ On Home','✓ Ana Ekranda') : y5t('Set as Home Cat','Ana Ekrana Koy')}
+    </button>
+    <button type="button" class="f6-sec" data-f6="closet">${y5t('Open Closet','Dolaba Git / Giydir')}</button>
+    ${f6Saved() ? `<button type="button" class="f6-link" data-f6="auto" data-i="${i}">
+      ${y5t('Automatic (highest level)','Otomatik (En yüksek seviye)')}
+    </button>` : ''}
+  ` : `
+    <svg class="f6-ring" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="#eadfca" stroke-width="10"/>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="#D9702A" stroke-width="10"
+        pathLength="100" stroke-dasharray="${pct} 100" transform="rotate(-90 50 50)"/>
+      <text x="50" y="57" text-anchor="middle" font-size="20" font-weight="800" fill="#4a2c1d">${y5t(`${pct}%`,`%${pct}`)}</text>
+    </svg>
+    <span class="f6-muted">${y5t(
+      `${f6Num(f6Left(i))} XP left to unlock`,
+      `Kilidi açmak için ${f6Num(f6Left(i))} XP kaldı`
+    )}</span>
+    <button type="button" class="f6-main locked" disabled>${y5t('Locked','Kilitli')} · Lv. ${LV[i]}</button>
+    <span class="f6-muted">${y5t('Keep studying to earn XP!','Çalışıp XP topla!')}</span>
+  `;
+
+  document.body.insertAdjacentHTML('beforeend',`
+    <div class="f6-modal">
+      <div class="f6-box" role="dialog" aria-modal="true" aria-label="${f6Name(i)}">
+        <button type="button" class="f6-x" data-f6="close" aria-label="${y5t('Close','Kapat')}">×</button>
+        <button type="button" class="f6-stage ${open ? '' : 'f6-locked'}" data-f6="jump"
+          aria-label="${f6Name(i)}">
+          <span class="f6-sway"><span class="f6-jump">${f6Pic(i)}</span></span>
+        </button>
+        <h3>${f6Name(i)}</h3>
+        <span class="f6-pill">Level ${LV[i]} · ${f6Num(xpFor(LV[i]))} XP</span>
+        ${body}
+        <div class="f6-muted" role="status">${message}</div>
+      </div>
+    </div>`);
+  document.querySelector('.f6-x').focus({preventScroll:true});
+}
+
+document.addEventListener('click',e=>{
+  if(e.target.classList?.contains('f6-modal')) return f6Close();
+  const btn=e.target.closest('[data-f6]');
+  if(!btn) return;
+  const action=btn.dataset.f6;
+  const i=Number(btn.dataset.i);
+
+  if(action==='open') f6Show(i);
+  else if(action==='close') f6Close();
+  else if(action==='jump'){
+    const cat=btn.querySelector('.f6-jump');
+    cat.classList.remove('go');
+    void cat.offsetWidth;
+    cat.classList.add('go');
+  }else if(action==='set'){
+    if(selectHomeCat(B[i][0])) f6Show(i,y5t('Saved to Home!','Ana Ekrana kondu!'));
+  }else if(action==='auto'){
+    f6Save('');
+    f6Fill();
+    f6Show(i,y5t('Automatic selection is on','Otomatik seçim açık'));
+  }else if(action==='closet'){
+    document.querySelector('.f6-modal')?.remove();
+    $('m').querySelector('.y5-seg [data-i2="1"]')?.click();
+  }
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') f6Close();
+});
+
+new MutationObserver(()=>{
+  if(!$('m').querySelector('.y5-seg [data-i2]')) return;
+  const row=$('m').querySelector('.row');
+  if(!row || !row.querySelector('.mascot')) return;
+  const list=row.parentElement;
+  if(list===$('m')) return;
+  list.innerHTML='<div class="f6-wrap"></div>';
+  f6Fill();
+}).observe($('m'),{childList:true,subtree:true});
+
+// ===== Çalışma Modları =====
+document.head.insertAdjacentHTML('beforeend',`
+<style>
+#m .ln-page button.f7-open{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;
+  margin:10px 0 0;padding:8px 14px;border:1px solid #e3b77c;border-radius:16px;box-shadow:none;
+  background:#FAF5EB;color:#4a2c1d;text-align:left;font-family:Nunito,system-ui,sans-serif;transition:transform .12s}
+.f7-txt{flex:1;min-width:0}
+.f7-txt b{display:block;font-size:14.5px;line-height:1.3}
+.f7-txt small{display:block;opacity:1;color:#6f5a4a;font-size:11.5px;line-height:1.35}
+.f7-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;
+  background:#FBEED7;color:#C8611B;font-size:18px;font-weight:800}
+
+#m .ln-page button.ln-tile{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;
+  align-items:center;column-gap:8px;row-gap:2px;min-height:68px;height:auto;aspect-ratio:auto;
+  padding:14px 12px;text-align:left}
+#m .ln-page button.ln-tile>.pf-ic{grid-column:1;grid-row:1/span 2;font-size:1.5rem}
+#m .ln-page button.ln-tile>span{grid-column:2;justify-self:start}
+
+.f7-back{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;
+  background:#3b251873;animation:f7Fade .18s ease-out}
+.f7-sheet{box-sizing:border-box;width:100%;max-width:30rem;max-height:85dvh;overflow:auto;
+  padding:14px 14px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;
+  background:#fbf6ec;color:#4a2c1d;font-family:Nunito,system-ui,sans-serif;animation:f7Up .22s ease-out}
+.f7-head{display:flex;align-items:center;justify-content:space-between;font-size:1.1rem;font-weight:800}
+.f7-sheet button{font-family:Nunito,system-ui,sans-serif;color:#4a2c1d}
+.f7-sheet .f7-head button{width:44px;height:44px;margin:0;padding:0;border:0;background:#F6EDD9;font-size:22px}
+.f7-sheet button.f7-item{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:12px;
+  border:1px solid #e3cfae;border-radius:18px;background:#FAF5EB;text-align:left;transition:transform .12s}
+
+.f7{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.f7-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.f7-col{display:flex;flex-direction:column;gap:10px}
+.f7 .f7-col button{flex:1;min-height:64px;margin:0;padding:8px;border:2px solid #EADCCB;border-radius:16px;
+  background:#fff;color:#4a2c1d;font:700 15px/1.3 Nunito,system-ui,sans-serif;overflow-wrap:anywhere}
+.f7 .f7-col button.sel{border-color:#C8611B;background:#FFF1E3}
+.f7 .f7-col button.good{border-color:#2E9B5B;background:#E8F7EE;color:#14532D;opacity:1;animation:f7Pop .3s}
+.f7 .f7-col button.bad{border-color:#D9534F;background:#FDECEC;color:#7A1F1D;animation:f7Shake .35s}
+.f7-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.f7-badge.synonym{background:#FBEED7;color:#8A3D00}
+.f7-badge.antonym{background:#E6EDF5;color:#2F465E}
+.f7 button.cl-skip{border-color:#8EA4BD;background:#EEF3F8;color:#2F465E}
+.f7-sum{margin-top:14px;padding:18px;text-align:center;border:2px solid #EADCCB;border-radius:22px;background:#fff}
+.f7 button.f7-again,.f7 button.f7-exit{border-radius:16px;font-weight:800}
+.f7 button.f7-again{border:0;background:#C8611B;color:#fff}
+.f7 button.f7-exit{border:1px solid #e3cfae;background:#FAF5EB;color:#4a2c1d}
+
+#m .ln-page button.f7-open:active,.f7-sheet button.f7-item:active,.f7 button:active:not(:disabled){transform:scale(.97)}
+@keyframes f7Fade{from{opacity:0}}
+@keyframes f7Up{from{transform:translateY(100%)}}
+@keyframes f7Pop{50%{transform:scale(1.05)}}
+@keyframes f7Shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){
+  .f7-back,.f7-sheet,.f7 .f7-col button.good,.f7 .f7-col button.bad{animation:none}
+  #m .ln-page button.f7-open,.f7-sheet button.f7-item,.f7 button{transition:none}
+}
+</style>`);
+
+const SYN_ANT_ITEMS=[
+  ['mitigate','synonym','alleviate',['aggravate','neglect','fabricate'],'hafifletmek, azaltmak','mitigate ≈ alleviate'],
+  ['corroborate','synonym','confirm',['dispute','postpone','imitate'],'doğrulamak, desteklemek','corroborate ≈ confirm'],
+  ['detrimental','synonym','harmful',['trivial','voluntary','lucid'],'zararlı','detrimental ≈ harmful'],
+  ['tentative','synonym','provisional',['compulsory','abundant','hostile'],'geçici, kesin olmayan','tentative ≈ provisional'],
+  ['ubiquitous','synonym','widespread',['obsolete','fragile','costly'],'her yerde bulunan','ubiquitous ≈ widespread'],
+  ['curtail','synonym','restrict',['celebrate','borrow','illustrate'],'kısmak, sınırlamak','curtail ≈ restrict'],
+  ['scrutinise','synonym','examine',['abandon','decorate','forgive'],'dikkatle incelemek','scrutinise ≈ examine'],
+  ['meticulous','synonym','thorough',['careless','generous','sudden'],'titiz','meticulous ≈ thorough'],
+  ['feasible','synonym','viable',['ancient','fatal','silent'],'uygulanabilir','feasible ≈ viable'],
+  ['bolster','synonym','support',['conceal','mock','divide'],'desteklemek, güçlendirmek','bolster ≈ support'],
+  ['scarce','antonym','abundant',['rare','costly','distant'],'kıt','scarce ↔ abundant'],
+  ['hinder','antonym','facilitate',['delay','observe','repeat'],'engellemek','hinder ↔ facilitate'],
+  ['deteriorate','antonym','improve',['worsen','vanish','hesitate'],'kötüleşmek','deteriorate ↔ improve'],
+  ['reluctant','antonym','eager',['unwilling','weary','modest'],'isteksiz','reluctant ↔ eager'],
+  ['ambiguous','antonym','explicit',['vague','lengthy','formal'],'belirsiz, muğlak','ambiguous ↔ explicit'],
+  ['transient','antonym','permanent',['brief','local','recent'],'geçici, kısa süreli','transient ↔ permanent'],
+  ['deplete','antonym','replenish',['exhaust','measure','transport'],'tüketmek','deplete ↔ replenish'],
+  ['lucrative','antonym','unprofitable',['rewarding','seasonal','technical'],'kazançlı','lucrative ↔ unprofitable'],
+  ['concede','antonym','deny',['admit','suggest','recall'],'kabul etmek, teslim etmek','concede ↔ deny'],
+  ['robust','antonym','fragile',['sturdy','vast','urban'],'sağlam','robust ↔ fragile']
+].map(([word,type,answer,wrong,tr,note])=>({word,type,answer,options:[answer,...wrong],tr,note}));
+
+const f7Mix=a=>{
+  const r=[...a];
+  for(let i=r.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [r[i],r[j]]=[r[j],r[i]];
+  }
+  return r;
+};
+const f7Esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f7Parts=tr=>String(tr).split(/[,\/;(]/).map(x=>x.trim()).filter(Boolean);
+
+function f7Pairs(){
+  const all=new Map();
+  [...W,...(typeof ykRead==='function' ? ykRead() : [])].forEach(x=>{
+    if(x && x.w && x.tr) all.set(String(x.w).toLowerCase(),x);
+  });
+  const active=(S.set||[]).map(x=>{
+    const key=typeof x==='number' ? W[x]?.w : typeof x==='string' ? x : x?.w;
+    return key && all.get(String(key).toLowerCase());
+  }).filter(Boolean);
+
+  const words=new Set(), meanings=new Set(), out=[];
+  for(const x of [...f7Mix(active),...f7Mix([...all.values()])]){
+    const parts=f7Parts(x.tr);
+    const key=String(x.w).toLowerCase();
+    if(!parts.length || words.has(key) || parts.some(p=>meanings.has(p.toLocaleLowerCase('tr')))) continue;
+    words.add(key);
+    f7Parts(x.tr).forEach(p=>meanings.add(p.toLocaleLowerCase('tr')));
+    out.push({en:x.w,tr:parts[0]});
+    if(out.length===5) break;
+  }
+  return out;
+}
+
+function f7Screen(){
+  y5Shell(false);
+  const root=document.createElement('div');
+  root.className='cl f7';
+  $('m').innerHTML='';
+  $('m').append(root);
+  window.scrollTo(0,0);
+  return root;
+}
+const f7Top=label=>`
+  <div class="cl-top">
+    <button type="button" data-f7="exit" aria-label="${y5t('Close','Kapat')}">×</button>
+    <span>${label}</span>
+  </div>`;
+const f7End=()=>`
+  <button type="button" class="f7-again" data-f7="again">${y5t('Play Again','Tekrar Oyna')}</button>
+  <button type="button" class="f7-exit" data-f7="exit">${y5t('Close','Kapat')}</button>`;
+
+// ----- Hızlı Eşleştirme -----
+function f7Match(){
+  const pairs=f7Pairs();
+  if(pairs.length<5) return y5Toast(y5t('Not enough words','Yeterli kelime yok'));
+  const root=f7Screen();
+  const start=Date.now();
+  let pick=null, done=0, errors=0, busy=false;
+
+  const column=(side,list)=>`<div class="f7-col">${list.map(([text,i])=>
+    `<button type="button" data-side="${side}" data-id="${i}">${f7Esc(text)}</button>`).join('')}</div>`;
+  const errorText=()=>y5t(`Mistakes: ${errors}`,`Hata: ${errors}`);
+
+  root.innerHTML=`
+    ${f7Top(y5t('Speed Match','Hızlı Eşleştirme'))}
+    <div class="cl-q"><small class="f7-err" role="status">${errorText()}</small></div>
+    <div class="f7-grid">
+      ${column('en',f7Mix(pairs.map((p,i)=>[p.en,i])))}
+      ${column('tr',f7Mix(pairs.map((p,i)=>[p.tr,i])))}
+    </div>`;
+
+  root.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b) return;
+    if(b.dataset.f7==='exit') return y5Go('learn');
+    if(b.dataset.f7==='again') return f7Match();
+    if(!b.dataset.side || b.disabled || busy) return;
+
+    if(!pick || pick.dataset.side===b.dataset.side){
+      const same=pick===b;
+      pick?.classList.remove('sel');
+      pick=same ? null : b;
+      pick?.classList.add('sel');
+      return;
+    }
+    const first=pick;
+    pick=null;
+    first.classList.remove('sel');
+
+    if(first.dataset.id===b.dataset.id){
+      [first,b].forEach(x=>{x.classList.add('good');x.disabled=true;});
+      if(++done<5) return;
+      const seconds=Math.round((Date.now()-start)/1000);
+      busy=true;
+      S.xp+=10;
+      save();
+      y6Sync();
+      setTimeout(()=>{
+        if(!root.isConnected) return;
+        root.innerHTML=`
+          ${f7Top(y5t('Speed Match','Hızlı Eşleştirme'))}
+          <div class="f7-sum">
+            <h3>${errors ? y5t('Well done!','Aferin!') : y5t('Flawless!','Kusursuz!')}</h3>
+            <p>${y5t(`Time: ${seconds} s`,`Süre: ${seconds} sn`)}<br>${errorText()}<br>+10 XP</p>
+          </div>
+          ${f7End()}`;
+      },500);
+    }else{
+      busy=true;
+      errors++;
+      root.querySelector('.f7-err').textContent=errorText();
+      [first,b].forEach(x=>x.classList.add('bad'));
+      setTimeout(()=>{
+        [first,b].forEach(x=>x.classList.remove('bad'));
+        busy=false;
+      },450);
+    }
+  };
+}
+
+// ----- Eşanlamlı & Zıt Anlamlı -----
+function f7Syn(){
+  const root=f7Screen();
+  const items=f7Mix(SYN_ANT_ITEMS).slice(0,8);
+  const score={good:0,bad:0,skip:0};
+  let i=0, answered=false, translated=false, options=[];
+
+  const title=()=>y5t('Synonyms & Antonyms','Eş & Zıt Anlamlı');
+  const prompt=q=>translated
+    ? (q.type==='synonym' ? 'Kelimenin eş anlamlısını seç.' : 'Kelimenin zıt anlamlısını seç.')
+    : (q.type==='synonym' ? 'Choose the synonym.' : 'Choose the antonym.');
+
+  const paintQuestion=()=>{
+    const q=items[i];
+    root.querySelector('.f7-prompt').textContent=prompt(q);
+    root.querySelector('.cl-tr').textContent=translated ? q.tr : '';
+    root.querySelector('[data-f7="tr"]').setAttribute('aria-pressed',String(translated));
+  };
+
+  const show=()=>{
+    answered=false;
+    translated=false;
+    if(i>=items.length){
+      root.innerHTML=`
+        ${f7Top(title())}
+        <div class="f7-sum">
+          <h3>${y5t('Session complete!','Tur tamamlandı!')}</h3>
+          <p>${y5t('Correct','Doğru')}: ${score.good}<br>
+             ${y5t('Wrong','Yanlış')}: ${score.bad}<br>
+             ${y5t('Skipped','Geçilen')}: ${score.skip}</p>
+        </div>
+        ${f7End()}`;
+      return;
+    }
+    const q=items[i];
+    options=f7Mix(q.options);
+    root.innerHTML=`
+      ${f7Top(`${i+1} / ${items.length}`)}
+      <div class="cl-q">
+        <div class="cl-top">
+          <span class="f7-badge ${q.type}">${q.type==='synonym' ? 'EŞANLAMLI / SYNONYM' : 'ZIT ANLAMLI / ANTONYM'}</span>
+          <button type="button" data-f7="tr">TR</button>
+        </div>
+        <p class="f7-prompt"></p>
+        <p>${q.word}</p>
+        <p class="cl-tr" aria-live="polite"></p>
+      </div>
+      ${options.map((o,n)=>`<button type="button" class="cl-opt" data-opt="${n}">${o}</button>`).join('')}
+      <button type="button" class="cl-skip" data-f7="skip">${y5t('Don’t know / Skip','Bilmiyorum / Geç')}</button>
+      <div class="f7-fb" role="status"></div>`;
+    paintQuestion();
+  };
+
+  const answer=choice=>{
+    if(answered) return;
+    answered=true;
+    const q=items[i];
+    const kind=choice===null ? 'skip' : choice===q.answer ? 'good' : 'bad';
+    score[kind]++;
+    root.querySelectorAll('[data-opt]').forEach(b=>{
+      const value=options[Number(b.dataset.opt)];
+      b.disabled=true;
+      if(value===q.answer) b.classList.add('good');
+      else if(value===choice) b.classList.add('bad');
+    });
+    root.querySelector('[data-f7="skip"]').remove();
+    const head=kind==='good' ? y5t('Correct!','Doğru!') :
+      kind==='bad' ? y5t('Not quite','Olmadı') : y5t('Skipped','Geçildi');
+    root.querySelector('.f7-fb').innerHTML=`
+      <div class="cl-fb ${kind}">${head}<br>${q.tr}<br>${q.note}</div>
+      <button type="button" class="cl-next ${kind==='skip' ? 'skip' : ''}" data-f7="next">${y5t('Next','Devam')}</button>`;
+  };
+
+  root.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b || b.disabled) return;
+    const action=b.dataset.f7;
+    if(action==='exit') y5Go('learn');
+    else if(action==='again') f7Syn();
+    else if(action==='tr'){translated=!translated;paintQuestion();}
+    else if(action==='skip') answer(null);
+    else if(action==='next'){i++;show();window.scrollTo(0,0);}
+    else if(b.dataset.opt!==undefined) answer(options[Number(b.dataset.opt)]);
+  };
+  show();
+}
+
+// ----- Çekmece -----
+function f7CloseSheet(){
+  const sheet=document.querySelector('.f7-back');
+  if(!sheet) return;
+  sheet.remove();
+  $('m').querySelector('.f7-open')?.focus({preventScroll:true});
+}
+
+function f7OpenSheet(){
+  document.querySelector('.f7-back')?.remove();
+  const item=(mode,icon,name,desc,pill)=>`
+    <button type="button" class="f7-item" data-mode="${mode}">
+      <span class="f7-ic" aria-hidden="true">${icon}</span>
+      <span class="f7-txt"><b>${name}</b><small>${desc}</small></span>
+      <span class="f5-pill">${pill}</span>
+    </button>`;
+  const back=document.createElement('div');
+  back.className='f7-back';
+  back.innerHTML=`
+    <div class="f7-sheet" role="dialog" aria-modal="true" aria-label="${y5t('Practice Modes','Çalışma Modları')}">
+      <div class="f7-head">
+        <span>${y5t('Practice Modes','Çalışma Modları')}</span>
+        <button type="button" data-mode="close" aria-label="${y5t('Close','Kapat')}">×</button>
+      </div>
+      ${item('colloc',F5_LINK,y5t('Prepositions & Collocations','Edat & Kalıp'),
+        y5t('Fill in the right preposition','Doğru edatı tamamla'),y5t('10 Q','10 Soru'))}
+      ${item('match','⇄',y5t('Speed Match','Hızlı Eşleştirme'),
+        y5t('Match words with meanings','Kelimeyi anlamıyla eşleştir'),y5t('5 pairs','5 çift'))}
+      ${item('syn','≈',y5t('Synonyms & Antonyms','Eşanlamlı & Zıt Anlamlı'),
+        y5t('YDS / IELTS academic words','YDS / IELTS akademik kelimeler'),y5t('8 Q','8 Soru'))}
+    </div>`;
+  back.onclick=e=>{
+    if(e.target===back) return f7CloseSheet();
+    const mode=e.target.closest('[data-mode]')?.dataset.mode;
+    if(!mode) return;
+    const colloc=$('m').querySelector('.f4-start');
+    f7CloseSheet();
+    if(mode==='colloc') colloc?.click();
+    else if(mode==='match') f7Match();
+    else if(mode==='syn') f7Syn();
+  };
+  document.body.append(back);
+  back.querySelector('[data-mode="close"]').focus({preventScroll:true});
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') f7CloseSheet();
+});
+
+function f7Layout(){
+  const page=$('m').querySelector('.ln-page');
+  if(!page || !page.dataset.f5 || page.dataset.f7) return;
+  const colloc=page.querySelector('.f4-start');
+  if(!colloc) return;
+  page.dataset.f7='1';
+
+  page.querySelector('.f5-tools')?.remove();
+  page.querySelectorAll('.ln-note').forEach(el=>{
+    if(/learned after|öğrenil/i.test(el.textContent)) el.classList.add('f4-hide');
+  });
+
+  const note=page.querySelector('.f5-note');
+  const m=note?.textContent.match(/(\d+)\s*\/\s*(\d+)/);
+  if(m){
+    const per=goal();
+    const words=Math.round(Number(m[2])/per);
+    note.textContent=y5t(
+      `${m[1]} / ${m[2]} correct · ${words} words × ${per} unique`,
+      `${m[1]} / ${m[2]} doğru · ${words} kelime × ${per} farklı doğru`
+    );
+  }
+
+  colloc.classList.add('f4-hide');
+  const open=document.createElement('button');
+  open.type='button';
+  open.className='f7-open';
+  open.innerHTML=`
+    <span class="f7-ic">${F5_LINK}</span>
+    <span class="f7-txt">
+      <b>${y5t('Practice Modes','Çalışma Modları')}</b>
+      <small>${y5t('Match, Prepositions, Synonyms','Eşleştirme, Edat, Eşanlamlı')}</small>
+    </span>
+    <span class="f5-pill">${y5t('3 modes','3 mod')}</span>
+    <span aria-hidden="true">›</span>`;
+  open.onclick=f7OpenSheet;
+  const pair=page.querySelector('.f5-pair');
+  pair.after(open);
+}
+
+new MutationObserver(f7Layout).observe($('m'),{childList:true,subtree:true});
 
 home();
 y6Sync();
