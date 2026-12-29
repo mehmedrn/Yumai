@@ -6388,9 +6388,11 @@ async function f9Rest(method,path,body,extra){
   }
 }
 async function f9Insert(payload){
+  try{ if(window.y12DuelProbe) window.y12DuelProbe('insert', payload); }catch(e){}
   return f9Rest('POST','yumai_duels',payload,{Prefer:'return=minimal'});
 }
 async function f9Update(id,patch){
+  try{ if(window.y12DuelProbe) window.y12DuelProbe('update', {id:id, patch:patch}); }catch(e){}
   return f9Rest('PATCH',`yumai_duels?id=eq.${encodeURIComponent(String(id))}`,patch,
     {Prefer:'return=minimal'});
 }
@@ -8492,6 +8494,10 @@ f9Refresh();
     }
   });
   setInterval(function(){ refresh(false); schedule(); }, 15000);
+
+  window.y12DuelProbe = function(kind, payload){
+    try{ console.log('[Y12 duel probe]', kind, JSON.stringify(payload)); }catch(e){}
+  };
 
   window.Y12Badges = {
     defs: DEFS,
