@@ -6190,6 +6190,40 @@ document.head.insertAdjacentHTML('beforeend',`
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .f9-acts2{display:flex;gap:8px;margin-top:4px}
 .f9-acts2 button{flex:1 1 0;width:auto;min-width:0;text-align:center}
+.y11-card{margin:14px 0 6px;padding:16px 14px;background:#FFFDF9;border:1px solid #EBDCCB;
+  border-radius:20px;box-shadow:0 4px 16px rgba(90,55,25,.06);box-sizing:border-box}
+.y11-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.y11-title{font:800 1rem Nunito,system-ui,sans-serif;color:#4a2c1d}
+.y11-sub{font:700 .8rem Nunito,system-ui,sans-serif;color:#8b7563;overflow-wrap:anywhere}
+.y11-err{font:700 .7rem ui-monospace,SFMono-Regular,Menlo,monospace;color:#a08a76;
+  overflow-wrap:anywhere;margin-top:4px}
+.y11-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.y11-btn{width:100%;padding:13px 12px;border:2px solid #ecdfc8;border-radius:16px;background:#FAF5EB;
+  color:#4a2c1d;-webkit-text-fill-color:currentColor;text-align:center;white-space:normal;
+  overflow-wrap:anywhere;line-height:1.3;box-sizing:border-box;
+  font:800 .92rem Nunito,system-ui,sans-serif;transition:transform .12s}
+.y11-btn.pri{background:#c96a3f;border-color:#c96a3f;color:#fff;-webkit-text-fill-color:#fff}
+.y11-btn:active{transform:scale(.98)}
+.y11-code{display:flex;align-items:center;gap:8px;margin-top:10px;padding:10px 12px;border-radius:14px;
+  background:#FAF5EB;border:1px dashed #e3d3bb;color:#4a2c1d;overflow-wrap:anywhere;
+  font:800 .92rem ui-monospace,SFMono-Regular,Menlo,monospace}
+.y11-code span{flex:1 1 auto;min-width:0}
+.y11-mini{padding:8px 10px;border:2px solid #ecdfc8;border-radius:12px;background:#FFFDF9;color:#6f5a4a;
+  white-space:nowrap;font:800 .74rem Nunito,system-ui,sans-serif;transition:transform .12s}
+.y11-mini:active{transform:scale(.97)}
+.y11-link{display:inline-block;margin-top:10px;background:none;border:0;padding:0;color:#c96a3f;
+  font:800 .8rem Nunito,system-ui,sans-serif;text-decoration:underline}
+.y11-switch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.y11-track{position:relative;width:50px;height:28px;border-radius:999px;background:#e3d3bb;
+  transition:background .18s;flex:0 0 auto}
+.y11-track.on{background:#c96a3f}
+.y11-knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:#FFFDF9;transition:transform .18s}
+.y11-track.on .y11-knob{transform:translateX(22px)}
+.y11-banner{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;
+  border-radius:14px;background:#fdf1e2;border:1px solid #f0dcc2}
+.y11-banner span{flex:1 1 auto;min-width:0;color:#7a5a3c;overflow-wrap:anywhere;
+  font:700 .8rem Nunito,system-ui,sans-serif}
 
 .f9-sheetback{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;
   background:#3b251873;animation:f8Fade .18s ease-out}
@@ -6968,6 +7002,896 @@ new MutationObserver(f9Cards).observe($('m'),{childList:true,subtree:true});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible') f9Refresh();
 });
+
+// ===== Friends v10: canlı sosyal bildirim senkronu =====
+const Y10_REQ_SEEN='yumai_friend_req_seen_v1';
+const Y10_COOL=3000;
+let y10Lock=false, y10Last=0, y10Timer=0, y10Queue=[];
+
+function y10Busy(){
+  try{
+    if(document.querySelector('.f9-ov')) return true;
+    if(document.querySelector('.qz')) return true;
+  }catch(e){}
+  return false;
+}
+
+const y10Banner0=(typeof f8Banner==='function') ? f8Banner : null;
+const y10Sound0=(typeof playSocialSound==='function') ? playSocialSound : null;
+
+try{
+  if(y10Banner0){
+    f8Banner=function(text,code){
+      if(y10Busy()){
+        y10Queue.push({k:'banner',text:text,code:code});
+        if(y10Queue.length>6) y10Queue.shift();
+        return;
+      }
+      return y10Banner0(text,code);
+    };
+  }
+}catch(e){}
+try{
+  if(y10Sound0){
+    playSocialSound=function(type){
+      if(y10Busy()){
+        y10Queue.push({k:'sound',type:type});
+        if(y10Queue.length>6) y10Queue.shift();
+        return;
+      }
+      return y10Sound0(type);
+    };
+  }
+}catch(e){}
+
+function y10Flush(){
+  if(y10Busy() || !y10Queue.length) return;
+  const q=y10Queue.splice(0,6);
+  q.forEach(it=>{
+    try{
+      if(it.k==='banner' && y10Banner0) y10Banner0(it.text,it.code);
+      else if(it.k==='sound' && y10Sound0) y10Sound0(it.type);
+    }catch(e){}
+  });
+}
+
+// ----- Arkadaş istekleri: görülenler -----
+function y10ReqSeen(){
+  try{
+    const a=JSON.parse(safeGet(Y10_REQ_SEEN)||'[]');
+    return Array.isArray(a)?a:[];
+  }catch(e){
+    return [];
+  }
+}
+function y10ReqSave(a){
+  try{ safeSet(Y10_REQ_SEEN,JSON.stringify(a.slice(-200))); }catch(e){}
+}
+function y10Incoming(){
+  try{
+    if(typeof y7Links==='undefined' || !Array.isArray(y7Links)) return [];
+    return y7Links.filter(r=>r && r.direction==='incoming' && r.code);
+  }catch(e){
+    return [];
+  }
+}
+function y10NotifyRequests(){
+  const inc=y10Incoming();
+  if(!inc.length) return;
+  const seen=y10ReqSeen();
+  const fresh=inc.filter(r=>!seen.includes(String(r.code)));
+  if(!fresh.length) return;
+  y10ReqSave(seen.concat(fresh.map(r=>String(r.code))));
+  const who=fresh.map(r=>r.name||r.code).join(', ');
+  playSocialSound('invite_receive');
+  f8Banner(`${who} ${y5t('sent you a friend request','sana arkadaşlık isteği gönderdi')}`);
+}
+
+// ----- Okunmamış sayacı (pati + istek + düello) -----
+function y10Unread(){
+  let n=0;
+  try{
+    if(typeof f8Load==='function'){
+      const log=f8Load();
+      n+=log.items.filter(x=>x.dir==='in' && x.got>log.lastSeenAt).length;
+    }
+  }catch(e){}
+  try{
+    const seen=y10ReqSeen();
+    n+=y10Incoming().filter(r=>!seen.includes(String(r.code))).length;
+  }catch(e){}
+  try{
+    const me=y6Me && y6Me.friendCode;
+    if(me && typeof f9Rows!=='undefined' && Array.isArray(f9Rows)
+       && typeof f9ReadList==='function' && typeof F9_SEEN!=='undefined'){
+      const done=f9ReadList(F9_SEEN);
+      n+=f9Rows.filter(r=>r && r.status==='pending' && r.to_code===me
+        && !done.includes(String(r.id))).length;
+    }
+  }catch(e){}
+  return n;
+}
+function y10Dot(){
+  try{
+    const btn=document.querySelector('[data-go="friends"]');
+    if(!btn) return;
+    const n=y10Unread();
+    btn.classList.toggle('f8-dot',n>0);
+    const badge=document.querySelector('.f8-count');
+    if(badge){
+      badge.hidden=n<=0;
+      if(n>0 && badge.textContent!==String(n)) badge.textContent=String(n);
+    }
+  }catch(e){}
+}
+try{
+  if(typeof f8Paint==='function'){
+    const y10Paint0=f8Paint;
+    f8Paint=function(){
+      const r=y10Paint0.apply(this,arguments);
+      y10Dot();
+      return r;
+    };
+  }
+}catch(e){}
+
+// ----- Listeyi değişmediyse yeniden çizme -----
+function y10Sig(){
+  try{
+    if(typeof y7Links==='undefined' || !Array.isArray(y7Links)) return '';
+    return y7Links.map(r=>[
+      r.code||'', r.name||'', r.direction||'', r.learned||0,
+      r.level||0, r.streak||0, r.cat_id||0,
+      r.updated_at||r.last_seen||r.last_sync||''
+    ].join('|')).join(';');
+  }catch(e){
+    return '';
+  }
+}
+async function y10RefreshList(){
+  if(typeof y6List!=='function') return;
+  const box=document.getElementById('y6list');
+  const snap=box ? box.innerHTML : '';
+  const sig=y10Sig();
+  const act=document.activeElement;
+  const busy=!!(box && act && box.contains(act));
+  try{
+    await y6List();
+  }catch(e){
+    console.warn('yumai social list',e);
+    return;
+  }
+  if(box && !busy && y10Sig()===sig && box.innerHTML!==snap){
+    box.innerHTML=snap;
+  }
+}
+
+// ----- Merkezi canlı kontrol -----
+async function syncSocialNotifications(reason,force){
+  if(y10Lock) return false;
+  if(typeof y6On==='function' && !y6On()) return false;
+  if(!y6Me || !y6Me.friendCode) return false;
+  const now=Date.now();
+  if(!force && now-y10Last<Y10_COOL) return false;
+  if(!force && document.hidden) return false;
+  y10Lock=true;
+  y10Last=now;
+  try{
+    if(typeof y6Pokes==='function') await y6Pokes();
+    await y10RefreshList();
+    y10NotifyRequests();
+    if(typeof f9Refresh==='function') await f9Refresh();
+    if(typeof f8Paint==='function') f8Paint();
+    y10Dot();
+    y10Flush();
+    return true;
+  }catch(e){
+    console.warn('yumai social sync',e);
+    return false;
+  }finally{
+    y10Lock=false;
+  }
+}
+
+// ----- Akıllı polling -----
+function y10Delay(){
+  let onFriends=false;
+  try{ onFriends=(typeof y5Tab!=='undefined' && y5Tab==='friends'); }catch(e){}
+  return onFriends ? 12000 : 25000;
+}
+function y10Schedule(){
+  clearTimeout(y10Timer);
+  y10Timer=setTimeout(async()=>{
+    if(!document.hidden) await syncSocialNotifications('poll');
+    y10Schedule();
+  },y10Delay());
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){
+    syncSocialNotifications('resume');
+    y10Schedule();
+  }
+});
+window.addEventListener('focus',()=>syncSocialNotifications('resume'));
+window.addEventListener('online',()=>syncSocialNotifications('resume'));
+
+document.addEventListener('click',e=>{
+  try{
+    if(e.target.closest('[data-go]')){
+      setTimeout(()=>{ syncSocialNotifications('tab'); y10Schedule(); },60);
+    }
+  }catch(err){}
+});
+document.addEventListener('click',e=>{
+  try{
+    if(e.target.closest('#y6ref')){
+      setTimeout(()=>syncSocialNotifications('manual',true),400);
+    }
+  }catch(err){}
+});
+
+try{
+  const y10m=document.getElementById('m');
+  if(y10m){
+    new MutationObserver(()=>{ y10Flush(); })
+      .observe(y10m,{childList:true,subtree:true});
+  }
+}catch(e){}
+
+setTimeout(()=>{
+  syncSocialNotifications('init',true);
+  y10Schedule();
+},900);
+
+// ===== Profile v11: Supabase Bulut Eşitleme =====
+const Y11_META='yumai_sync_meta_v1';
+const Y11_BACKUP='yumai_pre_restore_backup_v1';
+const Y11_SCHEMA=1;
+let y11Syncing=false, y11Deb=0, y11LastPush=0, y11Applying=false, y11Sig='';
+let y11State={status:'idle',msg:'',err:null,newer:null,showCode:false};
+
+function y11T(en,tr){ return (typeof y5t==='function') ? y5t(en,tr) : en; }
+function y11Esc(v){
+  if(typeof y6Esc==='function') return y6Esc(v);
+  return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function y11Toast(t){ try{ if(typeof y5Toast==='function') y5Toast(t); }catch(e){} }
+
+function y11Meta(){
+  const d={syncId:'',autoSync:false,lastSyncedAt:0,lastLocalChangeAt:0,
+    remoteSeenAt:0,hasSyncedOnce:false};
+  try{
+    const raw=safeGet(Y11_META);
+    if(!raw) return d;
+    const o=JSON.parse(raw);
+    if(o && typeof o==='object'){
+      d.syncId=String(o.syncId||'');
+      d.autoSync=!!o.autoSync;
+      d.lastSyncedAt=Number(o.lastSyncedAt)||0;
+      d.lastLocalChangeAt=Number(o.lastLocalChangeAt)||0;
+      d.remoteSeenAt=Number(o.remoteSeenAt)||0;
+      d.hasSyncedOnce=!!o.hasSyncedOnce;
+    }
+  }catch(e){}
+  return d;
+}
+function y11SaveMeta(m){
+  try{ safeSet(Y11_META,JSON.stringify(m)); }catch(e){}
+}
+
+function generateSyncCode(){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out='';
+  try{
+    const buf=new Uint8Array(12);
+    if(window.crypto && window.crypto.getRandomValues){
+      window.crypto.getRandomValues(buf);
+    }else{
+      for(let i=0;i<12;i++) buf[i]=Math.floor(Math.random()*256);
+    }
+    for(let i=0;i<12;i++) out+=A[buf[i]%A.length];
+  }catch(e){
+    out='';
+    for(let i=0;i<12;i++) out+=A[Math.floor(Math.random()*A.length)];
+  }
+  return 'YM-'+out.slice(0,4)+'-'+out.slice(4,8)+'-'+out.slice(8,12);
+}
+function normalizeSyncCode(v){
+  const s=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(s.length<10 || s.length>64) return {ok:false,code:''};
+  const body=(s.indexOf('YM')===0) ? s.slice(2) : s;
+  const parts=body.match(/.{1,4}/g)||[];
+  return {ok:true,code:'YM-'+parts.join('-')};
+}
+
+function y11Allowed(k){
+  if(!k || typeof k!=='string') return false;
+  if(k===Y11_META || k===Y11_BACKUP) return false;
+  return k.indexOf('yumai_')===0;
+}
+function y11Num(v){ const n=Number(v); return isFinite(n)?n:0; }
+function collectSyncPayload(){
+  const keys={};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!y11Allowed(k)) continue;
+      const v=localStorage.getItem(k);
+      if(typeof v==='string') keys[k]=v;
+    }
+  }catch(e){}
+  let xp=0, learnedCount=0, customCount=0;
+  try{
+    const cw=JSON.parse(keys['yumai_custom_words_v1']||'[]');
+    if(Array.isArray(cw)) customCount=cw.length;
+  }catch(e){}
+  try{
+    const srs=JSON.parse(keys['yumai_srs_v1']||'{}');
+    if(srs && typeof srs==='object') learnedCount=Object.keys(srs).length;
+  }catch(e){}
+  try{
+    const names=['yumai_progress_v1','yumai_stats_v1','yumai_profile_v1','yumai_xp_v1'];
+    for(let i=0;i<names.length;i++){
+      const raw=keys[names[i]];
+      if(!raw) continue;
+      const o=JSON.parse(raw);
+      if(typeof o==='number'){ xp=Math.max(xp,y11Num(o)); continue; }
+      if(o && typeof o==='object'){
+        xp=Math.max(xp,y11Num(o.xp),y11Num(o.totalXp),y11Num(o.points));
+        learnedCount=Math.max(learnedCount,y11Num(o.learnedCount),
+          Array.isArray(o.learned)?o.learned.length:0);
+      }
+    }
+  }catch(e){}
+  return {
+    schemaVersion:Y11_SCHEMA,
+    savedAt:Date.now(),
+    summary:{xp:Math.round(xp),learnedCount:Math.round(learnedCount),
+      customCount:Math.round(customCount),keys:Object.keys(keys).length},
+    keys:keys
+  };
+}
+function y11PayloadSize(p){
+  let n=0;
+  try{
+    const ks=Object.keys((p&&p.keys)||{});
+    for(let i=0;i<ks.length;i++) n+=ks[i].length+String(p.keys[ks[i]]||'').length;
+  }catch(e){}
+  return n;
+}
+function y11HasBackup(){
+  try{
+    const raw=safeGet(Y11_BACKUP);
+    if(!raw) return false;
+    const b=JSON.parse(raw);
+    return !!(b && b.keys && Object.keys(b.keys).length);
+  }catch(e){
+    return false;
+  }
+}
+function applySyncPayload(payload,remoteAt){
+  if(!payload || typeof payload!=='object') return {ok:false,reason:'payload'};
+  const keys=payload.keys;
+  if(!keys || typeof keys!=='object') return {ok:false,reason:'keys'};
+  const names=Object.keys(keys).filter(y11Allowed);
+  if(!names.length) return {ok:false,reason:'empty'};
+  y11Applying=true;
+  const backup={};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!y11Allowed(k)) continue;
+      backup[k]=localStorage.getItem(k);
+    }
+  }catch(e){}
+  try{ safeSet(Y11_BACKUP,JSON.stringify({at:Date.now(),keys:backup})); }catch(e){}
+  for(let i=0;i<names.length;i++){
+    const k=names[i];
+    const v=keys[k];
+    if(typeof v!=='string') continue;
+    try{ localStorage.setItem(k,v); }catch(e){}
+  }
+  const m=y11Meta();
+  m.lastSyncedAt=Number(remoteAt)||m.lastSyncedAt;
+  m.hasSyncedOnce=true;
+  m.lastLocalChangeAt=0;
+  y11SaveMeta(m);
+  return {ok:true,count:names.length};
+}
+function undoLastRestore(){
+  let b=null;
+  try{ b=JSON.parse(safeGet(Y11_BACKUP)||'null'); }catch(e){ b=null; }
+  if(!b || !b.keys) return false;
+  const ks=Object.keys(b.keys);
+  for(let i=0;i<ks.length;i++){
+    const k=ks[i];
+    if(!y11Allowed(k)) continue;
+    try{ localStorage.setItem(k,b.keys[k]); }catch(e){}
+  }
+  try{ localStorage.removeItem(Y11_BACKUP); }catch(e){}
+  return true;
+}
+
+function y11Headers(){
+  const cfg=(typeof SUPABASE_CONFIG!=='undefined')?SUPABASE_CONFIG:{};
+  const key=cfg.anonKey||'';
+  const h={'Content-Type':'application/json',apikey:key};
+  if(String(key).indexOf('eyJ')===0) h.Authorization='Bearer '+key;
+  return h;
+}
+function y11ErrInfo(status,text){
+  let code='', message=String(text||'');
+  try{
+    const j=JSON.parse(text);
+    code=j.code||j.error_code||'';
+    message=j.message||j.error_description||j.hint||String(text||'');
+  }catch(e){}
+  return {status:Number(status)||0,code:String(code||status||'http_error'),
+    message:String(message||'Unknown error').slice(0,300)};
+}
+async function y11Rpc(name,params){
+  if(typeof y6Rpc==='function'){
+    try{
+      const r=await y6Rpc(name,params);
+      if(r && typeof r==='object' && ('ok' in r)){
+        if(r.ok===false){
+          return {ok:false,data:null,
+            err:r.err||{status:0,code:'rpc_error',message:'RPC failed'}};
+        }
+        return {ok:true,data:(r.data!==undefined?r.data:r),err:null};
+      }
+      if(r && typeof r==='object' && r.err){
+        return {ok:false,data:null,err:r.err};
+      }
+      return {ok:true,data:r,err:null};
+    }catch(e){
+      return {ok:false,data:null,
+        err:{status:0,code:(e&&e.name)||'rpc',message:String((e&&e.message)||e)}};
+    }
+  }
+  const url=(typeof y6Url!=='undefined')?y6Url:'';
+  if(!url){
+    const err={status:0,code:'offline',message:'SUPABASE_CONFIG url is empty'};
+    console.error('Sync error:',err);
+    return {ok:false,data:null,err:err};
+  }
+  try{
+    const res=await fetch(url+'/rest/v1/rpc/'+name,{
+      method:'POST',headers:y11Headers(),body:JSON.stringify(params||{})
+    });
+    const text=await res.text();
+    if(!res.ok){
+      const err=y11ErrInfo(res.status,text);
+      console.error('Sync error:',err);
+      return {ok:false,data:null,err:err};
+    }
+    let data=null;
+    try{ data=text?JSON.parse(text):null; }catch(e){ data=null; }
+    return {ok:true,data:data,err:null};
+  }catch(e){
+    const err={status:0,code:(e&&e.name)||'network',message:String((e&&e.message)||e)};
+    console.error('Sync error:',err);
+    return {ok:false,data:null,err:err};
+  }
+}
+
+async function y11Push(){
+  const m=y11Meta();
+  if(!m.syncId){
+    y11State={...y11State,status:'error',err:null,
+      msg:y11T('No sync code yet','Henüz eşitleme kodu yok')};
+    y11Render();
+    return false;
+  }
+  if(y11Syncing) return false;
+  const payload=collectSyncPayload();
+  if(m.hasSyncedOnce && y11PayloadSize(payload)<40){
+    y11State={...y11State,status:'error',err:null,
+      msg:y11T('Local data looks empty — push cancelled',
+        'Yerel veri boş görünüyor — gönderim durduruldu')};
+    y11Render();
+    return false;
+  }
+  y11Syncing=true;
+  y11State={...y11State,status:'syncing',msg:'',err:null};
+  y11Render();
+  try{
+    const now=Date.now();
+    const res=await y11Rpc('yumai_sync_push',{
+      p_sync_id:m.syncId,
+      p_payload:payload,
+      p_client_updated_at:now,
+      p_schema_version:Y11_SCHEMA
+    });
+    if(!res.ok){
+      console.error('Sync error:',res.err);
+      y11State={...y11State,status:'error',err:res.err,
+        msg:y11T('Could not save to cloud','Buluta kaydedilemedi')};
+      y11Render();
+      return false;
+    }
+    const mm=y11Meta();
+    mm.lastSyncedAt=now;
+    mm.hasSyncedOnce=true;
+    mm.lastLocalChangeAt=0;
+    y11SaveMeta(mm);
+    y11LastPush=now;
+    y11Sig=y11ComputeSig();
+    y11State={...y11State,status:'idle',msg:'',err:null,newer:null};
+    y11Render();
+    return true;
+  }finally{
+    y11Syncing=false;
+  }
+}
+
+async function y11Pull(applyNow){
+  const m=y11Meta();
+  if(!m.syncId) return {ok:false,found:false};
+  if(y11Syncing) return {ok:false,found:false};
+  y11Syncing=true;
+  y11State={...y11State,status:'syncing',msg:'',err:null};
+  y11Render();
+  try{
+    const res=await y11Rpc('yumai_sync_pull',{p_sync_id:m.syncId});
+    if(!res.ok){
+      console.error('Sync error:',res.err);
+      y11State={...y11State,status:'error',err:res.err,
+        msg:y11T('Could not read from cloud','Buluttan okunamadı')};
+      y11Render();
+      return {ok:false,found:false};
+    }
+    const d=res.data;
+    if(!d || d.found===false){
+      y11State={...y11State,status:'idle',msg:'',err:null};
+      y11Render();
+      return {ok:true,found:false};
+    }
+    let payload=d.payload;
+    if(typeof payload==='string'){
+      try{ payload=JSON.parse(payload); }catch(e){ payload=null; }
+    }
+    const remoteAt=Number(d.client_updated_at)||0;
+    if(!applyNow){
+      y11State={...y11State,status:'idle',msg:'',err:null};
+      y11Render();
+      return {ok:true,found:true,payload:payload,remoteAt:remoteAt};
+    }
+    const sum=(payload&&payload.summary)||{};
+    const info=y11T('Cloud backup: ','Bulut yedeği: ')+y11Ago(remoteAt)
+      +' · XP '+y11Num(sum.xp)+' · '+y11Num(sum.learnedCount)+y11T(' words',' kelime');
+    let ok=false;
+    try{
+      ok=window.confirm(info+'\n\n'
+        +y11T('Overwrite this device?','Bu cihazın verisi değiştirilsin mi?'));
+    }catch(e){ ok=false; }
+    if(!ok){
+      y11State={...y11State,status:'idle',msg:'',err:null};
+      y11Render();
+      return {ok:true,found:true,applied:false};
+    }
+    const r=applySyncPayload(payload,remoteAt);
+    if(!r.ok){
+      y11State={...y11State,status:'error',err:{code:'bad_payload',message:r.reason||'invalid'},
+        msg:y11T('Backup is not valid','Yedek geçersiz')};
+      y11Render();
+      return {ok:false,found:true,applied:false};
+    }
+    y11State={...y11State,status:'idle',err:null,newer:null,
+      msg:y11T('Restored. Reloading...','Geri yüklendi. Yenileniyor...')};
+    y11Render();
+    setTimeout(()=>{ try{ location.reload(); }catch(e){} },350);
+    return {ok:true,found:true,applied:true};
+  }catch(e){
+    const err={status:0,code:(e&&e.name)||'parse',message:String((e&&e.message)||e)};
+    console.error('Sync error:',err);
+    y11State={...y11State,status:'error',err:err,
+      msg:y11T('Could not read from cloud','Buluttan okunamadı')};
+    y11Render();
+    return {ok:false,found:false};
+  }finally{
+    y11Syncing=false;
+  }
+}
+
+function y11Hash(s){
+  let h=5381;
+  for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0;
+  return h>>>0;
+}
+function y11ComputeSig(){
+  const p=collectSyncPayload();
+  const ks=Object.keys(p.keys).sort();
+  let s='';
+  for(let i=0;i<ks.length;i++) s+=ks[i]+'='+p.keys[ks[i]]+'\n';
+  return ks.length+':'+y11Hash(s);
+}
+function markSyncDirty(){
+  const m=y11Meta();
+  m.lastLocalChangeAt=Date.now();
+  y11SaveMeta(m);
+  scheduleAutoPush();
+}
+function scheduleAutoPush(){
+  const m=y11Meta();
+  if(!m.syncId || !m.autoSync || !m.hasSyncedOnce) return;
+  clearTimeout(y11Deb);
+  y11Deb=setTimeout(()=>{ y11AutoPush(); },8000);
+}
+async function y11AutoPush(){
+  const m=y11Meta();
+  if(!m.syncId || !m.autoSync || !m.hasSyncedOnce) return;
+  if(y11Syncing) return;
+  if(typeof navigator!=='undefined' && navigator.onLine===false) return;
+  const wait=Math.max(0,15000-(Date.now()-y11LastPush));
+  if(wait>0){
+    clearTimeout(y11Deb);
+    y11Deb=setTimeout(()=>{ y11AutoPush(); },wait);
+    return;
+  }
+  await y11Push();
+}
+
+function y11Ago(ts){
+  const d=Math.max(0,Date.now()-Number(ts||0));
+  const s=Math.floor(d/1000);
+  if(s<60) return y11T(s+'s ago',s+' sn önce');
+  const mi=Math.floor(s/60);
+  if(mi<60) return y11T(mi+'m ago',mi+' dk önce');
+  const h=Math.floor(mi/60);
+  if(h<24) return y11T(h+'h ago',h+' sa önce');
+  return y11T(Math.floor(h/24)+'d ago',Math.floor(h/24)+' gün önce');
+}
+function y11Mask(code){
+  const c=String(code||'');
+  if(c.length<8) return c;
+  return c.slice(0,3)+'••••-••••-'+c.slice(-4);
+}
+function y11Host(){
+  const sels=['#profile','#screen-profile','#tab-profile','#p-profile',
+    '[data-screen="profile"]','[data-tab="profile"]','[data-view="profile"]',
+    '.profile-screen','.profile'];
+  for(let i=0;i<sels.length;i++){
+    const el=document.querySelector(sels[i]);
+    if(el) return el;
+  }
+  try{
+    const all=document.querySelectorAll('section,main,div');
+    for(let i=0;i<all.length;i++){
+      const el=all[i];
+      if(el.id && /profile/i.test(el.id)) return el;
+      if(typeof el.className==='string' && /profile/i.test(el.className)) return el;
+    }
+  }catch(e){}
+  return null;
+}
+function y11Render(){
+  const host=y11Host();
+  if(!host) return;
+  let card=document.getElementById('y11card');
+  if(!card){
+    card=document.createElement('div');
+    card.id='y11card';
+    card.className='y11-card';
+    host.appendChild(card);
+    try{ host.style.paddingBottom='calc(96px + env(safe-area-inset-bottom))'; }catch(e){}
+  }
+  const m=y11Meta();
+  const st=y11State;
+  let statusTxt='';
+  if(st.status==='syncing') statusTxt=y11T('Syncing...','Eşitleniyor...');
+  else if(st.status==='error') statusTxt=st.msg||y11T('Sync failed','Eşitleme başarısız');
+  else if(m.lastSyncedAt>0) statusTxt=y11T('Last sync: ','Son eşitleme: ')+y11Ago(m.lastSyncedAt);
+  else statusTxt=y11T('Not set up yet','Henüz kurulmadı');
+
+  let html='';
+  html+='<div class="y11-head"><div class="y11-title">'
+    +y11T('Cloud Sync','Bulut Eşitleme')+'</div></div>';
+  html+='<div class="y11-sub">'+y11Esc(statusTxt)+'</div>';
+  if(st.err){
+    html+='<div class="y11-err">'+y11Esc(st.err.code)+': '+y11Esc(st.err.message)+'</div>';
+  }
+  if(st.newer){
+    html+='<div class="y11-banner"><span>'+y11Esc(st.newer.text)+'</span>'
+      +'<button type="button" class="y11-mini" data-y11="pull">'
+      +y11T('Load','Yükle')+'</button></div>';
+  }
+  if(!m.syncId){
+    html+='<div class="y11-row">'
+      +'<button type="button" class="y11-btn pri" data-y11="start">'
+      +y11T('Start Cloud Sync','Bulut Eşitlemeyi Başlat')+'</button>'
+      +'<button type="button" class="y11-btn" data-y11="connect">'
+      +y11T('Link Existing Code','Mevcut Kodu Bağla')+'</button></div>';
+  }else{
+    html+='<div class="y11-code"><span>'
+      +(st.showCode?y11Esc(m.syncId):y11Esc(y11Mask(m.syncId)))+'</span>'
+      +'<button type="button" class="y11-mini" data-y11="toggle">'
+      +(st.showCode?y11T('Hide','Gizle'):y11T('Show','Göster'))+'</button>'
+      +'<button type="button" class="y11-mini" data-y11="copy">'
+      +y11T('Copy','Kopyala')+'</button></div>';
+    html+='<div class="y11-row">'
+      +'<button type="button" class="y11-btn pri" data-y11="push">'
+      +y11T('Save Now','Şimdi Kaydet')+'</button>'
+      +'<button type="button" class="y11-btn" data-y11="pull">'
+      +y11T('Load From Cloud','Buluttan Yükle')+'</button></div>';
+    html+='<div class="y11-switch"><div class="y11-sub">'
+      +y11T('Auto Sync','Otomatik Eşitleme')+'</div>'
+      +'<div class="y11-track'+(m.autoSync?' on':'')+'" data-y11="auto" role="switch" '
+      +'aria-checked="'+(m.autoSync?'true':'false')+'"><div class="y11-knob"></div></div></div>';
+    html+='<button type="button" class="y11-link" data-y11="connect">'
+      +y11T('Link a different code','Başka Kod Bağla')+'</button>';
+  }
+  if(y11HasBackup()){
+    html+='<button type="button" class="y11-link" data-y11="undo">'
+      +y11T('Undo Restore','Son Yüklemeyi Geri Al')+'</button>';
+  }
+  card.innerHTML=html;
+}
+function y11EnsureCard(){
+  if(!document.getElementById('y11card')) y11Render();
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-y11]');
+  if(!b) return;
+  const act=b.dataset.y11;
+  if(act==='toggle'){
+    y11State.showCode=!y11State.showCode;
+    y11Render();
+    return;
+  }
+  if(act==='copy'){
+    const m=y11Meta();
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(m.syncId);
+      }else{
+        const ta=document.createElement('textarea');
+        ta.value=m.syncId;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      y11Toast(y11T('Code copied','Kod kopyalandı'));
+    }catch(err){
+      y11Toast(y11T('Could not copy','Kopyalanamadı'));
+    }
+    return;
+  }
+  if(act==='auto'){
+    const m=y11Meta();
+    if(!m.hasSyncedOnce){
+      y11Toast(y11T('Save once before enabling auto sync',
+        'Otomatik eşitlemeden önce bir kez kaydet'));
+      return;
+    }
+    m.autoSync=!m.autoSync;
+    y11SaveMeta(m);
+    y11Render();
+    if(m.autoSync) scheduleAutoPush();
+    return;
+  }
+  if(act==='start'){
+    const m=y11Meta();
+    if(!m.syncId){
+      m.syncId=generateSyncCode();
+      m.autoSync=true;
+      m.hasSyncedOnce=false;
+      y11SaveMeta(m);
+    }
+    const ok=await y11Push();
+    if(ok){
+      const mm=y11Meta();
+      mm.autoSync=true;
+      y11SaveMeta(mm);
+      y11Toast(y11T('Cloud sync started','Bulut eşitleme başlatıldı'));
+      y11Render();
+    }
+    return;
+  }
+  if(act==='connect'){
+    let raw='';
+    try{
+      raw=window.prompt(y11T('Paste your sync code (YM-XXXX-XXXX-XXXX)',
+        'Eşitleme kodunu yapıştır (YM-XXXX-XXXX-XXXX)'),'')||'';
+    }catch(err){ raw=''; }
+    if(!raw.trim()) return;
+    const n=normalizeSyncCode(raw);
+    if(!n.ok){
+      y11Toast(y11T('Code looks invalid','Kod geçersiz görünüyor'));
+      return;
+    }
+    const m=y11Meta();
+    m.syncId=n.code;
+    m.hasSyncedOnce=false;
+    m.autoSync=false;
+    m.lastSyncedAt=0;
+    m.lastLocalChangeAt=0;
+    y11SaveMeta(m);
+    y11State={...y11State,status:'idle',msg:'',err:null,newer:null};
+    y11Render();
+    const res=await y11Pull(true);
+    if(res.ok && res.found===false){
+      y11Toast(y11T('No backup for this code yet — use Save Now',
+        'Bu kod için henüz yedek yok — Şimdi Kaydet ile oluştur'));
+    }
+    return;
+  }
+  if(act==='push'){
+    const ok=await y11Push();
+    if(ok) y11Toast(y11T('Saved to cloud','Buluta kaydedildi'));
+    return;
+  }
+  if(act==='pull'){
+    await y11Pull(true);
+    return;
+  }
+  if(act==='undo'){
+    let ok=false;
+    try{
+      ok=window.confirm(y11T('Restore the data from before the last cloud load?',
+        'Son bulut yüklemesinden önceki veriler geri getirilsin mi?'));
+    }catch(err){ ok=false; }
+    if(!ok) return;
+    if(!undoLastRestore()){
+      y11Toast(y11T('Nothing to undo','Geri alınacak kayıt yok'));
+      return;
+    }
+    y11Toast(y11T('Restored. Reloading...','Geri yüklendi. Yenileniyor...'));
+    setTimeout(()=>{ try{ location.reload(); }catch(err){} },350);
+    return;
+  }
+});
+
+async function y11StartupCheck(){
+  const m=y11Meta();
+  if(!m.syncId) return;
+  if(typeof navigator!=='undefined' && navigator.onLine===false) return;
+  const res=await y11Pull(false);
+  if(!res.ok || !res.found) return;
+  const remoteAt=Number(res.remoteAt)||0;
+  const mm=y11Meta();
+  if(remoteAt>mm.lastSyncedAt+2000 && mm.lastLocalChangeAt<=mm.lastSyncedAt){
+    const sum=(res.payload&&res.payload.summary)||{};
+    y11State={...y11State,newer:{
+      text:y11T('A newer backup is in the cloud (','Bulutta daha yeni bir yedek var (')
+        +y11Ago(remoteAt)+' · XP '+y11Num(sum.xp)+')'
+    }};
+    y11Render();
+  }
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden) return;
+  const m=y11Meta();
+  if(!m.syncId || !m.autoSync || !m.hasSyncedOnce) return;
+  if(m.lastLocalChangeAt>m.lastSyncedAt && !y11Syncing){
+    y11Push().catch(()=>{});
+  }
+});
+
+setInterval(()=>{
+  if(y11Applying) return;
+  const sig=y11ComputeSig();
+  if(!y11Sig){ y11Sig=sig; return; }
+  if(sig!==y11Sig){
+    y11Sig=sig;
+    markSyncDirty();
+  }
+},4000);
+
+setInterval(()=>{ try{ y11EnsureCard(); }catch(e){} },1200);
+
+setTimeout(()=>{
+  try{
+    y11Sig=y11ComputeSig();
+    y11EnsureCard();
+    y11StartupCheck();
+  }catch(e){}
+},1500);
 
 home();
 y6Sync();
