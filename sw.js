@@ -1,7 +1,8 @@
-const CACHE_NAME = 'yumai-v1';
+const CACHE_NAME = 'yumai-v2';
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './data.js',
   './manifest.json',
   './mascots/logo_normal.png'
 ];
