@@ -1,0 +1,20 @@
+{
+  "name": "Yumai",
+  "short_name": "Yumai",
+  "description": "Kedi temalı İngilizce kelime çalışma uygulaması",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDF8F0",
+  "theme_color": "#FDF8F0",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./mascots/logo_normal.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
