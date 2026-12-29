@@ -4,6 +4,7 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Yumai">
 <link rel="icon" type="image/png" href="mascots/logo_normal.png">
 <meta name="claude:search" content="yumai is a cat-themed English vocabulary trainer for the YDS exam. Learners answer 12-question rounds, earn XP and cat badges, and keep a day streak.">
@@ -7249,6 +7250,7 @@ const Y11_META='yumai_sync_meta_v1';
 const Y11_BACKUP='yumai_pre_restore_backup_v1';
 const Y11_SCHEMA=1;
 let y11Syncing=false, y11Deb=0, y11LastPush=0, y11Applying=false, y11Sig='';
+let y11HostLogged=false;
 let y11State={status:'idle',msg:'',err:null,newer:null,showCode:false};
 
 function y11T(en,tr){ return (typeof y5t==='function') ? y5t(en,tr) : en; }
@@ -7309,9 +7311,46 @@ function normalizeSyncCode(v){
 function y11Allowed(k){
   if(!k || typeof k!=='string') return false;
   if(k===Y11_META || k===Y11_BACKUP) return false;
+  if(k==='kampul') return true;
   return k.indexOf('yumai_')===0;
 }
 function y11Num(v){ const n=Number(v); return isFinite(n)?n:0; }
+function y11DeepSummary(root){
+  const out={xp:0,learnedCount:0};
+  const seen=[];
+  function walk(v,depth){
+    if(v==null || depth>6) return;
+    if(seen.length>4000) return;
+    if(Array.isArray(v)){
+      const lim=Math.min(v.length,3000);
+      for(let i=0;i<lim;i++) walk(v[i],depth+1);
+      return;
+    }
+    if(typeof v!=='object') return;
+    if(seen.indexOf(v)>=0) return;
+    seen.push(v);
+    const ks=Object.keys(v);
+    for(let i=0;i<ks.length;i++){
+      const k=ks[i];
+      const val=v[k];
+      if(/^(xp|exp|totalxp|total_xp|points|score|totalpoints|total_points)$/i.test(k)){
+        const n=Number(val);
+        if(isFinite(n)) out.xp=Math.max(out.xp,n);
+      }
+      if(/^(learned|learnedcount|learned_count|learnedwords|learned_words|known|knownwords|mastered|masteredwords|wordcount|word_count)$/i.test(k)){
+        if(Array.isArray(val)){
+          out.learnedCount=Math.max(out.learnedCount,val.length);
+        }else{
+          const n=Number(val);
+          if(isFinite(n)) out.learnedCount=Math.max(out.learnedCount,n);
+        }
+      }
+      walk(val,depth+1);
+    }
+  }
+  try{ walk(root,0); }catch(e){}
+  return out;
+}
 function collectSyncPayload(){
   const keys={};
   try{
@@ -7332,17 +7371,12 @@ function collectSyncPayload(){
     if(srs && typeof srs==='object') learnedCount=Object.keys(srs).length;
   }catch(e){}
   try{
-    const names=['yumai_progress_v1','yumai_stats_v1','yumai_profile_v1','yumai_xp_v1'];
-    for(let i=0;i<names.length;i++){
-      const raw=keys[names[i]];
-      if(!raw) continue;
-      const o=JSON.parse(raw);
-      if(typeof o==='number'){ xp=Math.max(xp,y11Num(o)); continue; }
-      if(o && typeof o==='object'){
-        xp=Math.max(xp,y11Num(o.xp),y11Num(o.totalXp),y11Num(o.points));
-        learnedCount=Math.max(learnedCount,y11Num(o.learnedCount),
-          Array.isArray(o.learned)?o.learned.length:0);
-      }
+    const kp=keys['kampul'];
+    if(kp && kp.trim()){
+      const o=JSON.parse(kp);
+      const s=y11DeepSummary(o);
+      xp=Math.max(xp,s.xp);
+      learnedCount=Math.max(learnedCount,s.learnedCount);
     }
   }catch(e){}
   return {
@@ -7353,13 +7387,19 @@ function collectSyncPayload(){
     keys:keys
   };
 }
-function y11PayloadSize(p){
-  let n=0;
+function y11KeyCount(p){
+  try{ return Object.keys((p&&p.keys)||{}).length; }catch(e){ return 0; }
+}
+function y11KampulEmpty(p){
   try{
-    const ks=Object.keys((p&&p.keys)||{});
-    for(let i=0;i<ks.length;i++) n+=ks[i].length+String(p.keys[ks[i]]||'').length;
-  }catch(e){}
-  return n;
+    const raw=(p&&p.keys&&p.keys['kampul'])||'';
+    if(typeof raw!=='string') return true;
+    const t=raw.trim();
+    if(!t || t==='{}' || t==='[]' || t==='null') return true;
+    return false;
+  }catch(e){
+    return true;
+  }
 }
 function y11HasBackup(){
   try{
@@ -7477,7 +7517,7 @@ async function y11Rpc(name,params){
   }
 }
 
-async function y11Push(){
+async function y11Push(force){
   const m=y11Meta();
   if(!m.syncId){
     y11State={...y11State,status:'error',err:null,
@@ -7487,10 +7527,17 @@ async function y11Push(){
   }
   if(y11Syncing) return false;
   const payload=collectSyncPayload();
-  if(m.hasSyncedOnce && y11PayloadSize(payload)<40){
+  if(y11KeyCount(payload)===0){
     y11State={...y11State,status:'error',err:null,
-      msg:y11T('Local data looks empty — push cancelled',
-        'Yerel veri boş görünüyor — gönderim durduruldu')};
+      msg:y11T('Nothing to save — no local data found',
+        'Kaydedilecek veri yok — yerel veri bulunamadı')};
+    y11Render();
+    return false;
+  }
+  if(m.hasSyncedOnce && y11KampulEmpty(payload) && !force){
+    y11State={...y11State,status:'error',err:null,
+      msg:y11T('Progress data looks empty — push stopped',
+        'İlerleme verisi boş görünüyor — gönderim durduruldu')};
     y11Render();
     return false;
   }
@@ -7649,23 +7696,49 @@ function y11Mask(code){
   if(c.length<8) return c;
   return c.slice(0,3)+'••••-••••-'+c.slice(-4);
 }
-function y11Host(){
-  const sels=['#profile','#screen-profile','#tab-profile','#p-profile',
-    '[data-screen="profile"]','[data-tab="profile"]','[data-view="profile"]',
-    '.profile-screen','.profile'];
-  for(let i=0;i<sels.length;i++){
-    const el=document.querySelector(sels[i]);
-    if(el) return el;
-  }
+function y11Visible(el){
+  if(!el) return false;
   try{
-    const all=document.querySelectorAll('section,main,div');
-    for(let i=0;i<all.length;i++){
-      const el=all[i];
-      if(el.id && /profile/i.test(el.id)) return el;
-      if(typeof el.className==='string' && /profile/i.test(el.className)) return el;
+    if(el.hidden) return false;
+    const cs=getComputedStyle(el);
+    if(cs.display==='none' || cs.visibility==='hidden') return false;
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+function y11Host(){
+  try{
+    if(window.Y11_HOST_SELECTOR){
+      const el=document.querySelector(window.Y11_HOST_SELECTOR);
+      if(el) return el;
     }
   }catch(e){}
-  return null;
+  const cands=[];
+  try{
+    const all=document.querySelectorAll('div,section,main,article');
+    for(let i=0;i<all.length;i++){
+      const el=all[i];
+      if(el.id==='y11card') continue;
+      if(el.hasAttribute('data-go')) continue;
+      if(el.closest('nav,header,footer')) continue;
+      const sig=(el.id||'')+' '+(typeof el.className==='string'?el.className:'')
+        +' '+(el.getAttribute('data-screen')||'')+' '+(el.getAttribute('data-tab')||'')
+        +' '+(el.getAttribute('data-view')||'')+' '+(el.getAttribute('data-page')||'');
+      if(!/profil/i.test(sig)) continue;
+      cands.push(el);
+    }
+  }catch(e){}
+  if(!cands.length) return null;
+  let best=null,bestScore=-1;
+  for(let i=0;i<cands.length;i++){
+    const el=cands[i];
+    const vis=y11Visible(el)?1:0;
+    const len=(el.textContent||'').length;
+    const score=vis*1000000+len;
+    if(score>bestScore){ bestScore=score; best=el; }
+  }
+  return best;
 }
 function y11Render(){
   const host=y11Host();
@@ -7675,8 +7748,14 @@ function y11Render(){
     card=document.createElement('div');
     card.id='y11card';
     card.className='y11-card';
-    host.appendChild(card);
-    try{ host.style.paddingBottom='calc(96px + env(safe-area-inset-bottom))'; }catch(e){}
+  }
+  if(card.parentNode!==host) host.appendChild(card);
+  try{ host.style.paddingBottom='calc(96px + env(safe-area-inset-bottom))'; }catch(e){}
+  if(!y11HostLogged){
+    y11HostLogged=true;
+    try{
+      console.log('[y11] host =',host.tagName,host.id||'',host.className||'');
+    }catch(e){}
   }
   const m=y11Meta();
   const st=y11State;
@@ -7730,8 +7809,23 @@ function y11Render(){
   card.innerHTML=html;
 }
 function y11EnsureCard(){
-  if(!document.getElementById('y11card')) y11Render();
+  const host=y11Host();
+  if(!host) return;
+  const card=document.getElementById('y11card');
+  if(card && card.parentNode===host) return;
+  y11Render();
 }
+let y11ObsTimer=0;
+try{
+  const y11mo=new MutationObserver(()=>{
+    clearTimeout(y11ObsTimer);
+    y11ObsTimer=setTimeout(()=>{ try{ y11EnsureCard(); }catch(e){} },220);
+  });
+  y11mo.observe(document.body,{childList:true,subtree:true});
+}catch(e){}
+document.addEventListener('click',()=>{
+  setTimeout(()=>{ try{ y11EnsureCard(); }catch(e){} },120);
+},true);
 
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-y11]');
@@ -7821,7 +7915,18 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(act==='push'){
-    const ok=await y11Push();
+    let force=false;
+    const m0=y11Meta();
+    const p0=collectSyncPayload();
+    if(m0.hasSyncedOnce && y11KampulEmpty(p0)){
+      try{
+        force=window.confirm(y11T(
+          'Local progress looks empty. Overwrite the cloud backup anyway?',
+          'Yerel ilerleme boş görünüyor. Bulut yedeğinin üzerine yazılsın mı?'));
+      }catch(err){ force=false; }
+      if(!force) return;
+    }
+    const ok=await y11Push(force);
     if(ok) y11Toast(y11T('Saved to cloud','Buluta kaydedildi'));
     return;
   }
