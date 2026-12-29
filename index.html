@@ -6388,11 +6388,9 @@ async function f9Rest(method,path,body,extra){
   }
 }
 async function f9Insert(payload){
-  try{ if(window.y12DuelProbe) window.y12DuelProbe('insert', payload); }catch(e){}
   return f9Rest('POST','yumai_duels',payload,{Prefer:'return=minimal'});
 }
 async function f9Update(id,patch){
-  try{ if(window.y12DuelProbe) window.y12DuelProbe('update', {id:id, patch:patch}); }catch(e){}
   return f9Rest('PATCH',`yumai_duels?id=eq.${encodeURIComponent(String(id))}`,patch,
     {Prefer:'return=minimal'});
 }
@@ -6404,7 +6402,20 @@ async function f9Fetch(){
     +`&order=created_at.desc&limit=15`;
   const res=await f9Rest('GET',q);
   if(!res.ok) return [];
-  return Array.isArray(res.data) ? res.data : [];
+  const rows=Array.isArray(res.data) ? res.data : [];
+  try{
+    if(window.Y12Badges && typeof f9Winner === 'function'){
+      for(let i=0;i<rows.length;i++){
+        const r=rows[i];
+        if(!r) continue;
+        if(String(r.status||'') !== 'completed') continue;
+        if(String(r.from_code||'') !== me) continue;
+        const w=f9Winner(r);
+        window.Y12Badges.noteDuel(w==='from', r.id);
+      }
+    }
+  }catch(e){}
+  return rows;
 }
 
 // ----- Kazanan ve XP -----
@@ -6630,6 +6641,7 @@ async function f9Save(st){
   const w=f9Winner(merged);
   const meIsTo=merged.to_code===y6Me.friendCode;
   const meWon=w==='tie' ? null : ((w==='to')===meIsTo);
+  try{ if(window.Y12Badges) window.Y12Badges.noteDuel(meWon===true, merged.id); }catch(e){}
   const qn=Number(merged.question_count)||total;
   const cs=Number(merged.challenger_score)||0;
   const ct=Number(merged.challenger_time_sec)||0;
@@ -8495,20 +8507,25 @@ f9Refresh();
   });
   setInterval(function(){ refresh(false); schedule(); }, 15000);
 
-  window.y12DuelProbe = function(kind, payload){
-    try{ console.log('[Y12 duel probe]', kind, JSON.stringify(payload)); }catch(e){}
-  };
-
   window.Y12Badges = {
     defs: DEFS,
     refresh: function(){ return refresh(false); },
     open: openDrawer,
-    noteDuel: function(won){
+    noteDuel: function(won, duelId){
       var st = readJSON('yumai_duel_stats_v1') || {};
+      var id = (duelId === null || duelId === undefined) ? '' : String(duelId);
+      var seen = Array.isArray(st.seen) ? st.seen : [];
+      if(id){
+        if(seen.indexOf(id) > -1) return false;
+        seen.push(id);
+        if(seen.length > 200) seen = seen.slice(seen.length - 200);
+        st.seen = seen;
+      }
       st.played = num(st.played) + 1;
       if(won) st.won = num(st.won) + 1;
       try{ localStorage.setItem('yumai_duel_stats_v1', JSON.stringify(st)); }catch(e){}
       refresh(false);
+      return true;
     }
   };
 })();
