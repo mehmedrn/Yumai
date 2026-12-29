@@ -7707,6 +7707,49 @@ function y11Visible(el){
     return false;
   }
 }
+function y11Norm(s){
+  return String(s||'').toLowerCase()
+    .replace(/ı/g,'i').replace(/İ/g,'i')
+    .replace(/ş/g,'s').replace(/ğ/g,'g')
+    .replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c')
+    .replace(/\s+/g,' ').trim();
+}
+function y11IsProfileScreen(){
+  try{
+    const names=['activeTab','curTab','currentTab','tab','y5Tab','y6Tab',
+      'activeScreen','curScreen','screen','route','page'];
+    for(let i=0;i<names.length;i++){
+      const v=window[names[i]];
+      if(typeof v!=='string' || !v) continue;
+      const t=y11Norm(v);
+      if(/profil|profile/.test(t)) return true;
+      if(/home|learn|cats|friends|wordbook|practice|exam|ana|ogren|kedi|arkadas/.test(t)) return false;
+    }
+  }catch(e){}
+  try{
+    const navs=document.querySelectorAll('nav button,nav a,footer button,footer a,[data-go],[data-tab],[data-view]');
+    for(let i=0;i<navs.length;i++){
+      const b=navs[i];
+      const sig=y11Norm((b.getAttribute('data-go')||'')+' '+(b.getAttribute('data-tab')||'')
+        +' '+(b.getAttribute('data-view')||'')+' '+(b.id||'')+' '+(b.className||'')
+        +' '+(b.textContent||''));
+      if(!/profil|profile/.test(sig)) continue;
+      const cls=String(b.className||'');
+      if(/(^|\s)(on|active|sel|selected|current|is-active)(\s|$)/.test(cls)) return true;
+      if(b.getAttribute('aria-current')==='page' || b.getAttribute('aria-selected')==='true') return true;
+    }
+  }catch(e){}
+  try{
+    const m=document.getElementById('m');
+    if(!m) return false;
+    const h=m.querySelector('h1,h2');
+    const t=y11Norm(h?h.textContent:'');
+    if(!t) return false;
+    if(/profil|profile/.test(t)) return true;
+    if(/home|ana sayfa|learn|ogren|cats|kedi|friends|arkadas|wordbook|practice|exam|sinav/.test(t)) return false;
+  }catch(e){}
+  return false;
+}
 function y11Host(){
   try{
     if(window.Y11_HOST_SELECTOR){
@@ -7714,31 +7757,12 @@ function y11Host(){
       if(el) return el;
     }
   }catch(e){}
-  const cands=[];
+  if(!y11IsProfileScreen()) return null;
   try{
-    const all=document.querySelectorAll('div,section,main,article');
-    for(let i=0;i<all.length;i++){
-      const el=all[i];
-      if(el.id==='y11card') continue;
-      if(el.hasAttribute('data-go')) continue;
-      if(el.closest('nav,header,footer')) continue;
-      const sig=(el.id||'')+' '+(typeof el.className==='string'?el.className:'')
-        +' '+(el.getAttribute('data-screen')||'')+' '+(el.getAttribute('data-tab')||'')
-        +' '+(el.getAttribute('data-view')||'')+' '+(el.getAttribute('data-page')||'');
-      if(!/profil/i.test(sig)) continue;
-      cands.push(el);
-    }
-  }catch(e){}
-  if(!cands.length) return null;
-  let best=null,bestScore=-1;
-  for(let i=0;i<cands.length;i++){
-    const el=cands[i];
-    const vis=y11Visible(el)?1:0;
-    const len=(el.textContent||'').length;
-    const score=vis*1000000+len;
-    if(score>bestScore){ bestScore=score; best=el; }
+    return document.getElementById('m');
+  }catch(e){
+    return null;
   }
-  return best;
 }
 function y11Render(){
   const host=y11Host();
@@ -7748,13 +7772,14 @@ function y11Render(){
     card=document.createElement('div');
     card.id='y11card';
     card.className='y11-card';
+    card.style.marginTop='14px';
   }
   if(card.parentNode!==host) host.appendChild(card);
   try{ host.style.paddingBottom='calc(96px + env(safe-area-inset-bottom))'; }catch(e){}
   if(!y11HostLogged){
     y11HostLogged=true;
     try{
-      console.log('[y11] host =',host.tagName,host.id||'',host.className||'');
+      console.log('[y11] mounted on #'+(host.id||'m'));
     }catch(e){}
   }
   const m=y11Meta();
@@ -7809,9 +7834,15 @@ function y11Render(){
   card.innerHTML=html;
 }
 function y11EnsureCard(){
+  const card=document.getElementById('y11card');
+  if(!y11IsProfileScreen()){
+    if(card && card.parentNode){
+      try{ card.parentNode.removeChild(card); }catch(e){}
+    }
+    return;
+  }
   const host=y11Host();
   if(!host) return;
-  const card=document.getElementById('y11card');
   if(card && card.parentNode===host) return;
   y11Render();
 }
