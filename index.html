@@ -8068,4 +8068,443 @@ f9Refresh();
   }).catch(()=>console.warn('yumai: mascots/logo_*.png karelerinden biri yüklenemedi'));
 })();
 </script>
+<script>
+(function(){
+  'use strict';
+  if(window.__y12Init) return;
+  window.__y12Init = true;
+
+  var KEY = 'yumai_badges_v1';
+  var DEFS = (typeof BADGE_DEFS !== 'undefined' && Array.isArray(BADGE_DEFS)) ? BADGE_DEFS : [];
+  if(!DEFS.length) return;
+
+  var BEST_KEYS = ['words','streak','friends','pokes','duels_played','duels_won'];
+  var TIER_LABEL = { bronze:['Bronze','Bronz'], silver:['Silver','Gümüş'], gold:['Gold','Altın'], amber:['Amber','Kehribar'], crown:['Crown','Taç'] };
+  var CAT_LABEL  = { all:['All','Tümü'], words:['Words','Kelime'], streak:['Streak','Seri'], social:['Social','Sosyal'] };
+
+  window.y12ImgErr = function(el){
+    try{
+      el.style.display = 'none';
+      var n = el.nextElementSibling;
+      if(n) n.style.display = 'flex';
+    }catch(e){}
+  };
+
+  function lang(){
+    try{
+      var c = [window.LANG, window.lang, window.yumaiLang, window.currentLang, window.appLang];
+      for(var i=0;i<c.length;i++){
+        if(typeof c[i] === 'string' && c[i].toLowerCase().indexOf('tr') === 0) return 'tr';
+      }
+      var h = document.documentElement.getAttribute('lang') || '';
+      if(h.toLowerCase().indexOf('tr') === 0) return 'tr';
+      var b = document.body ? (document.body.getAttribute('data-lang') || '') : '';
+      if(b.toLowerCase().indexOf('tr') === 0) return 'tr';
+    }catch(e){}
+    return 'en';
+  }
+  function T(en,tr){ return lang() === 'tr' ? tr : en; }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(ch){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+    });
+  }
+  function readJSON(k){ try{ var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
+  function num(v){ return (typeof v === 'number' && isFinite(v)) ? v : 0; }
+
+  /* ---------- durum ---------- */
+  function loadState(){
+    var s = readJSON(KEY);
+    if(!s || typeof s !== 'object') s = {};
+    if(!s.unlocked || typeof s.unlocked !== 'object') s.unlocked = {};
+    if(!s.toasted  || typeof s.toasted  !== 'object') s.toasted  = {};
+    if(!s.best     || typeof s.best     !== 'object') s.best     = {};
+    for(var i=0;i<BEST_KEYS.length;i++){
+      var k = BEST_KEYS[i];
+      if(typeof s.best[k] !== 'number' || !isFinite(s.best[k])) s.best[k] = 0;
+    }
+    return s;
+  }
+  function saveState(s){ try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){} }
+  function bestKey(d){ return d.sub || d.cat; }
+
+  /* ---------- gerçek kaynaklardan sayım ---------- */
+  function scan(obj, names, depth){
+    depth = depth || 0;
+    var best = 0;
+    if(!obj || typeof obj !== 'object' || depth > 3) return 0;
+    var ks = Object.keys(obj);
+    for(var i=0;i<ks.length;i++){
+      var k = ks[i], v = obj[k];
+      if(names.indexOf(k.toLowerCase()) >= 0){
+        if(typeof v === 'number') best = Math.max(best, v);
+        else if(Array.isArray(v)) best = Math.max(best, v.length);
+        else if(v && typeof v === 'object') best = Math.max(best, Object.keys(v).length);
+      }
+      if(v && typeof v === 'object') best = Math.max(best, scan(v, names, depth + 1));
+    }
+    return best;
+  }
+  function mapSize(o){
+    if(!o) return 0;
+    if(Array.isArray(o)) return o.length;
+    if(typeof o !== 'object') return 0;
+    var ks = Object.keys(o);
+    if(ks.length === 1 && o[ks[0]] && typeof o[ks[0]] === 'object'){
+      var inner = o[ks[0]];
+      return Array.isArray(inner) ? inner.length : Object.keys(inner).length;
+    }
+    return ks.length;
+  }
+  function countWords(){
+    var kampul = readJSON('kampul');
+    var srs = readJSON('yumai_srs_v1');
+    var a = scan(kampul, ['learned','learnedwords','known','mastered','wordslearned','learnedcount','wordcount','words','totalwords']);
+    var b = scan(srs, ['learned','known','mastered','words','cards','items','total']);
+    if(a || b) return Math.max(a, b);
+    return mapSize(srs);
+  }
+  function countStreak(){
+    return scan(readJSON('kampul'), ['streak','daystreak','currentstreak','streakdays']);
+  }
+  function countFriends(){
+    var soc = readJSON('yumai_social');
+    if(soc && Array.isArray(soc.friends)) return soc.friends.length;
+    if(soc && soc.friends && typeof soc.friends === 'object') return Object.keys(soc.friends).length;
+    return scan(soc, ['friends']);
+  }
+  function countPokes(){
+    var p = readJSON('yumai_pokes_log_v1');
+    if(!p) return 0;
+    if(Array.isArray(p)) return p.length;
+    if(typeof p === 'object') return Object.keys(p).length;
+    return 0;
+  }
+  function countDuels(){
+    var st = readJSON('yumai_duel_stats_v1') || {};
+    var played = num(st.played), won = num(st.won);
+    var raw = readJSON('yumai_duels');
+    if(raw){
+      var arr = Array.isArray(raw) ? raw : (Array.isArray(raw.duels) ? raw.duels : null);
+      if(arr){
+        played = Math.max(played, arr.length);
+        var w = 0;
+        for(var i=0;i<arr.length;i++){
+          var d = arr[i];
+          if(d && (d.won === true || d.result === 'win' || d.i_won === true)) w++;
+        }
+        won = Math.max(won, w);
+      }
+    }
+    return { played: played, won: won };
+  }
+  function collect(){
+    var d = countDuels();
+    return {
+      words: countWords(),
+      streak: countStreak(),
+      friends: countFriends(),
+      pokes: countPokes(),
+      duels_played: d.played,
+      duels_won: d.won
+    };
+  }
+
+  /* ---------- rozet hesaplama ---------- */
+  function refresh(silent){
+    var s = loadState();
+    var cur = collect();
+    var first = !s.init;
+    var changed = false;
+    var newly = [];
+
+    for(var i=0;i<BEST_KEYS.length;i++){
+      var k = BEST_KEYS[i];
+      if(cur[k] > s.best[k]){ s.best[k] = cur[k]; changed = true; }
+    }
+    for(var j=0;j<DEFS.length;j++){
+      var d = DEFS[j];
+      var val = s.best[bestKey(d)] || 0;
+      if(val >= d.target && !s.unlocked[d.id]){
+        s.unlocked[d.id] = Date.now();
+        changed = true;
+        if(!first && !s.toasted[d.id]) newly.push(d);
+        s.toasted[d.id] = true;
+      }
+    }
+    if(!s.init){ s.init = true; changed = true; }
+    if(changed) saveState(s);
+    if(!silent && newly.length) toast(newly);
+    if(changed) schedule();
+    return s;
+  }
+
+  /* ---------- toast ---------- */
+  function toast(list){
+    var box = document.getElementById('y12toast');
+    if(!box){
+      box = document.createElement('div');
+      box.id = 'y12toast';
+      box.className = 'y12-toast';
+      document.body.appendChild(box);
+    }
+    var d = list[0];
+    var txt = list.length > 1
+      ? T(list.length + ' badges unlocked', list.length + ' rozet kazandın')
+      : T('Badge unlocked: ', 'Rozet kazanıldı: ') + (lang() === 'tr' ? d.tr : d.en);
+    box.innerHTML = '<span class="y12-tic">' + esc(d.icon || '🏅') + '</span><span>' + esc(txt) + '</span>';
+    box.classList.add('show');
+    clearTimeout(box._t);
+    box._t = setTimeout(function(){ box.classList.remove('show'); }, 3200);
+  }
+
+  /* ---------- Profile algılama ---------- */
+  function isProfile(){
+    try{ if(typeof window.y11IsProfileScreen === 'function') return !!window.y11IsProfileScreen(); }catch(e){}
+    var m = document.getElementById('m');
+    if(!m) return false;
+    var h = m.querySelector('h1,h2');
+    var t = (h ? h.textContent : '').trim().toLowerCase();
+    return t === 'profile' || t === 'profil';
+  }
+
+  /* ---------- rozet kutusu ---------- */
+  function iconHTML(d){
+    if(d.img){
+      return '<img src="' + esc(d.img) + '" alt="" loading="lazy" decoding="async" onerror="window.y12ImgErr(this)">' +
+             '<span class="y12-em" style="display:none">' + esc(d.icon || '🏅') + '</span>';
+    }
+    return '<span class="y12-em">' + esc(d.icon || '🏅') + '</span>';
+  }
+  function tileHTML(d, s, compact){
+    var on = !!s.unlocked[d.id];
+    var val = Math.min(s.best[bestKey(d)] || 0, d.target);
+    var pct = Math.round((val / d.target) * 100);
+    var extra = '';
+    if(!on && !compact){
+      extra = '<span class="y12-bar"><i style="width:' + pct + '%"></i></span>' +
+              '<span class="y12-pg">' + val + ' / ' + d.target + '</span>';
+    }
+    return '<button class="y12-tile y12-t-' + esc(d.tier) + (on ? '' : ' locked') + '" type="button" data-id="' + esc(d.id) + '">' +
+             '<span class="y12-ic">' + iconHTML(d) + '</span>' +
+             '<span class="y12-nm">' + esc(lang() === 'tr' ? d.tr : d.en) + '</span>' +
+             extra +
+           '</button>';
+  }
+
+  /* ---------- vitrin kartı ---------- */
+  function signature(s){
+    var u = 0;
+    for(var i=0;i<DEFS.length;i++) if(s.unlocked[DEFS[i].id]) u++;
+    return [lang(), u, JSON.stringify(s.unlocked), BEST_KEYS.map(function(k){ return s.best[k]; }).join(',')].join('|');
+  }
+  function cardHTML(s){
+    var unlocked = [];
+    for(var i=0;i<DEFS.length;i++) if(s.unlocked[DEFS[i].id]) unlocked.push(DEFS[i]);
+    unlocked.sort(function(a,b){ return (s.unlocked[b.id] || 0) - (s.unlocked[a.id] || 0); });
+    var recent = unlocked.slice(0, 4);
+    if(!recent.length) recent = DEFS.slice(0, 4);
+    var tiles = recent.map(function(d){ return tileHTML(d, s, true); }).join('');
+    return '<div class="y12-head">' +
+             '<div class="y12-title">' + esc(T('Badges','Rozetler')) + '</div>' +
+             '<div class="y12-count">' + unlocked.length + ' / ' + DEFS.length + '</div>' +
+           '</div>' +
+           '<div class="y12-row">' + tiles + '</div>' +
+           '<button class="y12-all" type="button">' + esc(T('View All','Tümünü Gör')) + '</button>';
+  }
+  function mount(){
+    var host = document.getElementById('m');
+    if(!host) return;
+    if(!isProfile()){
+      var old = document.getElementById('y12badges');
+      if(old && old.parentNode) old.parentNode.removeChild(old);
+      return;
+    }
+    var card = document.getElementById('y12badges');
+    if(!card){
+      card = document.createElement('section');
+      card.id = 'y12badges';
+      card.className = 'y12-card';
+    }
+    var anchor = document.getElementById('y11card');
+    if(anchor && anchor.parentNode === host){
+      if(card.parentNode !== host || card.nextSibling !== anchor) host.insertBefore(card, anchor);
+    } else if(card.parentNode !== host){
+      host.appendChild(card);
+    }
+    var s = loadState();
+    var sig = signature(s);
+    if(card.getAttribute('data-sig') !== sig){
+      card.setAttribute('data-sig', sig);
+      card.innerHTML = cardHTML(s);
+      var btn = card.querySelector('.y12-all');
+      if(btn) btn.addEventListener('click', openDrawer);
+    }
+  }
+
+  /* ---------- tam çekmece ---------- */
+  function fillGrid(cat){
+    var s = loadState();
+    var grid = document.getElementById('y12grid');
+    if(!grid) return;
+    var list = DEFS.filter(function(d){ return cat === 'all' || d.cat === cat; });
+    grid.innerHTML = list.map(function(d){ return tileHTML(d, s, false); }).join('');
+  }
+  function showDetail(id){
+    var box = document.getElementById('y12detail');
+    if(!box) return;
+    var d = null;
+    for(var i=0;i<DEFS.length;i++) if(DEFS[i].id === id) d = DEFS[i];
+    if(!d) return;
+    var s = loadState();
+    var on = !!s.unlocked[d.id];
+    var val = Math.min(s.best[bestKey(d)] || 0, d.target);
+    var date = on ? new Date(s.unlocked[d.id]).toLocaleDateString(lang() === 'tr' ? 'tr-TR' : 'en-US') : '';
+    box.innerHTML =
+      '<div class="y12-dname">' + esc(lang() === 'tr' ? d.tr : d.en) +
+        ' <span class="y12-dtier">' + esc(T(TIER_LABEL[d.tier][0], TIER_LABEL[d.tier][1])) + '</span></div>' +
+      '<div class="y12-ddesc">' + esc(lang() === 'tr' ? d.descTr : d.descEn) + '</div>' +
+      '<div class="y12-dmeta">' + (on
+        ? esc(T('Unlocked: ','Açıldı: ') + date)
+        : esc(T('Progress: ','İlerleme: ') + val + ' / ' + d.target)) + '</div>';
+  }
+  function openDrawer(){
+    if(document.getElementById('y12drawer')) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'y12drawer';
+    wrap.className = 'y12-drawer';
+    wrap.innerHTML =
+      '<div class="y12-dwrap">' +
+        '<div class="y12-dhead">' +
+          '<div class="y12-dtitle">' + esc(T('All Badges','Tüm Rozetler')) + '</div>' +
+          '<button class="y12-x" type="button" aria-label="close">✕</button>' +
+        '</div>' +
+        '<div class="y12-tabs">' +
+          ['all','words','streak','social'].map(function(c){
+            return '<button class="y12-tab' + (c === 'all' ? ' on' : '') + '" type="button" data-cat="' + c + '">' +
+                     esc(T(CAT_LABEL[c][0], CAT_LABEL[c][1])) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="y12-grid" id="y12grid"></div>' +
+        '<div class="y12-detail" id="y12detail">' +
+          esc(T('Tap a badge to see details','Ayrıntı için bir rozete dokun')) +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    fillGrid('all');
+
+    wrap.addEventListener('click', function(e){
+      var t = e.target;
+      if(t === wrap || (t.classList && t.classList.contains('y12-x'))){
+        if(wrap.parentNode) wrap.parentNode.removeChild(wrap);
+        return;
+      }
+      var tab = t.closest ? t.closest('.y12-tab') : null;
+      if(tab){
+        var tabs = wrap.querySelectorAll('.y12-tab');
+        for(var i=0;i<tabs.length;i++) tabs[i].classList.remove('on');
+        tab.classList.add('on');
+        fillGrid(tab.getAttribute('data-cat'));
+        return;
+      }
+      var tile = t.closest ? t.closest('.y12-tile') : null;
+      if(tile) showDetail(tile.getAttribute('data-id'));
+    });
+  }
+
+  /* ---------- DOM senkronu ---------- */
+  var busy = false, raf = null;
+  function schedule(){
+    if(raf) return;
+    raf = requestAnimationFrame(function(){ raf = null; tick(); });
+  }
+  function tick(){
+    if(busy) return;
+    busy = true;
+    try{ mount(); }catch(e){}
+    busy = false;
+  }
+
+  /* ---------- CSS ---------- */
+  function injectCSS(){
+    if(document.getElementById('y12css')) return;
+    var st = document.createElement('style');
+    st.id = 'y12css';
+    st.textContent = [
+      '#y12badges{margin:16px 0;padding:16px 16px 14px;background:#FFFDF9;border:1px solid #EBDCCB;border-radius:20px;box-shadow:0 4px 16px rgba(90,55,25,.06);font-family:inherit;box-sizing:border-box}',
+      '.y12-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}',
+      '.y12-title{font-size:16px;font-weight:700;color:#5A3719}',
+      '.y12-count{font-size:13px;font-weight:700;color:#B45A2E;background:#FBEAE0;border-radius:999px;padding:3px 10px}',
+      '.y12-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}',
+      '.y12-tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:14px;background:#FBF6EE;border:1px solid #EBDCCB;cursor:pointer;font-family:inherit;width:100%;box-sizing:border-box}',
+      '.y12-tile.locked .y12-ic img{filter:grayscale(1);opacity:.45}',
+      '.y12-tile.locked .y12-nm{opacity:.55}',
+      '.y12-ic{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #EBDCCB;overflow:hidden;flex:0 0 auto}',
+      '.y12-ic img{width:100%;height:100%;object-fit:contain;display:block}',
+      '.y12-em{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:24px}',
+      '.y12-nm{font-size:10.5px;line-height:1.2;text-align:center;color:#6B4A2E;font-weight:600;word-break:break-word}',
+      '.y12-t-bronze .y12-ic{border-color:#C98A5B}',
+      '.y12-t-silver .y12-ic{border-color:#A9A9A9}',
+      '.y12-t-gold .y12-ic{border-color:#D9A93A}',
+      '.y12-t-amber .y12-ic{border-color:#E08A2E}',
+      '.y12-t-crown .y12-ic{border-color:#B45A2E}',
+      '.y12-all{width:100%;margin-top:12px;padding:11px;border-radius:14px;border:1px solid #EBDCCB;background:#FBF6EE;color:#B45A2E;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}',
+      '.y12-bar{display:block;width:100%;height:4px;border-radius:999px;background:#EFE2D2;overflow:hidden}',
+      '.y12-bar i{display:block;height:100%;background:#B45A2E;border-radius:999px}',
+      '.y12-pg{font-size:9.5px;color:#8A6A4E;font-weight:600}',
+      '.y12-drawer{position:fixed;inset:0;z-index:9999;background:#FBF6EE;overflow-y:auto;-webkit-overflow-scrolling:touch}',
+      '.y12-dwrap{max-width:480px;width:100%;min-height:100%;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column}',
+      '.y12-dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}',
+      '.y12-dtitle{font-size:18px;font-weight:800;color:#5A3719}',
+      '.y12-x{width:36px;height:36px;border-radius:50%;border:1px solid #EBDCCB;background:#FFFDF9;color:#8A6A4E;font-size:15px;cursor:pointer}',
+      '.y12-tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}',
+      '.y12-tab{padding:7px 14px;border-radius:999px;border:1px solid #EBDCCB;background:#FFFDF9;color:#8A6A4E;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}',
+      '.y12-tab.on{background:#B45A2E;border-color:#B45A2E;color:#FFFDF9}',
+      '.y12-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}',
+      '.y12-detail{margin-top:16px;padding:14px;border-radius:16px;background:#FFFDF9;border:1px solid #EBDCCB;color:#8A6A4E;font-size:13px;line-height:1.45}',
+      '.y12-dname{font-size:15px;font-weight:800;color:#5A3719;margin-bottom:4px}',
+      '.y12-dtier{font-size:11px;font-weight:700;color:#B45A2E;background:#FBEAE0;border-radius:999px;padding:2px 8px;margin-left:6px}',
+      '.y12-ddesc{margin-bottom:6px}',
+      '.y12-dmeta{font-size:12px;font-weight:700;color:#B45A2E}',
+      '.y12-toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-140%);z-index:10000;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#FFFDF9;border:1px solid #EBDCCB;box-shadow:0 6px 20px rgba(90,55,25,.14);color:#5A3719;font-size:13px;font-weight:700;transition:transform .28s ease;max-width:90vw}',
+      '.y12-toast.show{transform:translate(-50%,0)}',
+      '.y12-tic{font-size:18px}',
+      '@media (prefers-reduced-motion: reduce){.y12-toast{transition:none}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* ---------- başlat ---------- */
+  injectCSS();
+  refresh(true);
+  tick();
+
+  var mo = new MutationObserver(function(){ schedule(); });
+  var host = document.getElementById('m');
+  if(host) mo.observe(host, { childList: true, subtree: true });
+
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden){ refresh(false); schedule(); }
+  });
+  window.addEventListener('storage', function(e){
+    if(e && (e.key === KEY || e.key === 'kampul' || e.key === 'yumai_social' || e.key === 'yumai_pokes_log_v1')){
+      refresh(false); schedule();
+    }
+  });
+  setInterval(function(){ refresh(false); schedule(); }, 15000);
+
+  window.Y12Badges = {
+    defs: DEFS,
+    refresh: function(){ return refresh(false); },
+    open: openDrawer,
+    noteDuel: function(won){
+      var st = readJSON('yumai_duel_stats_v1') || {};
+      st.played = num(st.played) + 1;
+      if(won) st.won = num(st.won) + 1;
+      try{ localStorage.setItem('yumai_duel_stats_v1', JSON.stringify(st)); }catch(e){}
+      refresh(false);
+    }
+  };
+})();
+</script>
 </body></html>

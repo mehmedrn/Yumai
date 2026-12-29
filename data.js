@@ -90,3 +90,27 @@ const SYN_ANT_ITEMS=[
   ['concede','antonym','deny',['admit','suggest','recall'],'kabul etmek, teslim etmek','concede ↔ deny'],
   ['robust','antonym','fragile',['sturdy','vast','urban'],'sağlam','robust ↔ fragile']
 ].map(([word,type,answer,wrong,tr,note])=>({word,type,answer,options:[answer,...wrong],tr,note}));
+/* ===== Rozet Vitrini (Badges) — 16 PNG rozet tanımı ===== */
+const BADGE_DEFS = [
+  /* ---------- WORDS (4) ---------- */
+  { id:'words_1',   cat:'words',  sub:'words',  target:1,   tier:'bronze', icon:'🐾', img:'./badges/badge_word1.png',   en:'First Step',    tr:'İlk Adım',        descEn:'Learn 1 word.',    descTr:'1 kelime öğren.' },
+  { id:'words_25',  cat:'words',  sub:'words',  target:25,  tier:'silver', icon:'📗', img:'./badges/badge_word25.png',  en:'Pocket Reader', tr:'Kitap Kurdu',     descEn:'Learn 25 words.',  descTr:'25 kelime öğren.' },
+  { id:'words_50',  cat:'words',  sub:'words',  target:50,  tier:'silver', icon:'🔍', img:'./badges/badge_word50.png',  en:'Word Seeker',   tr:'Kelime Avcısı',   descEn:'Learn 50 words.',  descTr:'50 kelime öğren.' },
+  { id:'words_100', cat:'words',  sub:'words',  target:100, tier:'crown',  icon:'👑', img:'./badges/badge_word100.png', en:'Word Master',   tr:'Kelime Üstadı',   descEn:'Learn 100 words.', descTr:'100 kelime öğren.' },
+
+  /* ---------- STREAK (4) ---------- */
+  { id:'streak_3',   cat:'streak', sub:'streak', target:3,   tier:'bronze', icon:'🔥', img:'./badges/badge_streak3.png',   en:'Warm Paws',     tr:'Isınan Pati',      descEn:'Reach a 3-day streak.',   descTr:'3 günlük seriye ulaş.' },
+  { id:'streak_7',   cat:'streak', sub:'streak', target:7,   tier:'silver', icon:'📅', img:'./badges/badge_streak7.png',   en:'Weekly Cat',    tr:'Haftalık Kedi',    descEn:'Reach a 7-day streak.',   descTr:'7 günlük seriye ulaş.' },
+  { id:'streak_30',  cat:'streak', sub:'streak', target:30,  tier:'gold',   icon:'🗓️', img:'./badges/badge_streak30.png',  en:'Monthly Habit', tr:'Aylık Alışkanlık', descEn:'Reach a 30-day streak.',  descTr:'30 günlük seriye ulaş.' },
+  { id:'streak_365', cat:'streak', sub:'streak', target:365, tier:'crown',  icon:'🌟', img:'./badges/badge_streak365.png', en:'Eternal Flame', tr:'Yıllık Efsane',    descEn:'Reach a 365-day streak.', descTr:'365 günlük seriye ulaş.' },
+
+  /* ---------- SOCIAL (8) ---------- */
+  { id:'friends_1',      cat:'social', sub:'friends',      target:1,  tier:'bronze', icon:'🤝', img:'./badges/badge_friend.png',        en:'First Friend',   tr:'İlk Dost',        descEn:'Add 1 friend.',      descTr:'1 arkadaş ekle.' },
+  { id:'friends_10',     cat:'social', sub:'friends',      target:10, tier:'gold',   icon:'🐈', img:'./badges/badge_squad.png',         en:'Cat Squad',      tr:'Kedi Çetesi',     descEn:'Add 10 friends.',    descTr:'10 arkadaş ekle.' },
+  { id:'pokes_1',        cat:'social', sub:'pokes',        target:1,  tier:'bronze', icon:'🐾', img:'./badges/badge_first_poke.png',    en:'First Poke',     tr:'İlk Pati',        descEn:'Send 1 poke.',       descTr:'1 pati gönder.' },
+  { id:'pokes_50',       cat:'social', sub:'pokes',        target:50, tier:'gold',   icon:'👏', img:'./badges/badge_poke_champion.png', en:'Poke Champion',  tr:'Pati Ustası',     descEn:'Send 50 pokes.',     descTr:'50 pati gönder.' },
+  { id:'duels_played_1', cat:'social', sub:'duels_played', target:1,  tier:'bronze', icon:'⚔️', img:'./badges/badge_arena.png',         en:'Arena Entry',    tr:'İlk Düello',      descEn:'Play 1 duel.',       descTr:'1 düello oyna.' },
+  { id:'duels_won_1',    cat:'social', sub:'duels_won',    target:1,  tier:'silver', icon:'🥇', img:'./badges/badge_win1.png',          en:'First Victory',  tr:'İlk Galibiyet',   descEn:'Win 1 duel.',        descTr:'1 düello kazan.' },
+  { id:'duels_won_15',   cat:'social', sub:'duels_won',    target:15, tier:'gold',   icon:'🎖️', img:'./badges/badge_win15.png',         en:'Duel Striker',   tr:'Düello Avcısı',   descEn:'Win 15 duels.',      descTr:'15 düello kazan.' },
+  { id:'duels_won_50',   cat:'social', sub:'duels_won',    target:50, tier:'crown',  icon:'🏆', img:'./badges/badge_win50.png',         en:'Arena Champion', tr:'Arena Şampiyonu', descEn:'Win 50 duels.',      descTr:'50 düello kazan.' }
+];
