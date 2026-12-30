@@ -825,6 +825,88 @@ html body:not(.y5-sub) main{
   }
 }
 </style>
+<style id="y15-friends-lock">
+/* ===== Y15: Arkadaşlar kartlarında tek geçerli düzen =====
+   Sıra: sıra dairesi -> level kedisi -> bilgi -> rozet -> kelime sayısı */
+#y6list .y9-card .y9-main{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  gap:10px!important;
+  min-width:0!important;
+}
+#y6list .y9-card .y9-left{
+  position:static!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  flex:0 0 auto!important;
+  padding:0!important;
+  margin:0!important;
+  left:auto!important;
+  top:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  float:none!important;
+  order:1!important;
+}
+#y6list .y9-card .y6-av,
+#y6list .y9-card .y6-av .y6-mini{
+  position:static!important;
+  left:auto!important;
+  top:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  margin:0!important;
+  transform:none!important;
+  float:none!important;
+}
+#y6list .y9-card .y9-info{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  order:2!important;
+}
+/* Eski y12 yerleşimi: isim satırındaki rozet her zaman gizli kalır */
+#y6list .y9-card .y9-name .y12-fmini,
+#y6list .y9-card .y9-name .y13-badge{
+  display:none!important;
+}
+/* Doğru yerdeki rozet: kelime sayısının hemen solunda, dikey ortada */
+#y6list .y9-card .y9-main > .y12-fmini,
+#y6list .y9-card .y9-main > .y13-badge{
+  display:inline-flex!important;
+  order:3!important;
+  align-self:center!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+  vertical-align:middle!important;
+}
+#y6list .y9-card .y9-metric{
+  order:4!important;
+  flex:0 0 auto!important;
+}
+/* Motivasyon şeridi her çizimde görünür kalsın */
+#y6list .y13-motive{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+/* Geçiş animasyonları titremeyi büyütmesin */
+#y6list .y9-card,
+#y6list .y9-card *{
+  animation:none!important;
+  transition:none!important;
+}
+</style>
 </head><body><span class="fly" style="left:8%;top:30%;animation-delay:0s" aria-hidden="true"></span><span class="fly" style="left:88%;top:22%;animation-delay:1.5s" aria-hidden="true"></span><span class="fly" style="left:14%;top:72%;animation-delay:3s" aria-hidden="true"></span><span class="fly" style="left:82%;top:64%;animation-delay:4.2s" aria-hidden="true"></span><span class="fly" style="left:50%;top:90%;animation-delay:2.2s" aria-hidden="true"></span><span class="fly" style="left:93%;top:85%;animation-delay:5.5s" aria-hidden="true"></span><main id="m"></main><script src="./data.js"></script><script>
 // ==== MASKOT AYARLARI: kayma olursa yalnızca burayı değiştirin ====
 // Sayılar çizilen görselin yüzdesidir. Override anahtarı maskot numarasıdır (1-27).
@@ -9716,4 +9798,96 @@ f9Refresh();
   }
 }
 </style>
+<style id="ym-cat-scale-fix">
+#y6list .mascot.y6-cat-mini {
+  transform: none !important;
+  scale: none !important;
+  transform-origin: center center !important;
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+</style>
+</script><script id="y15-friends-lock">
+(function(){
+  var busy = false;
+  var raf = 0;
+
+  function lang(){
+    try{
+      if(typeof S !== 'undefined' && (S.lang === 'tr' || S.lang === 'en')) return S.lang;
+    }catch(e){}
+    var a = String(document.documentElement.getAttribute('lang') || 'tr').toLowerCase();
+    return a.indexOf('tr') === 0 ? 'tr' : 'en';
+  }
+
+  function motiveText(){
+    return lang() === 'tr'
+      ? '1. sıradasın, harika gidiyorsun!'
+      : "You're leading the pack!";
+  }
+
+  function reconcile(){
+    if(busy) return;
+    busy = true;
+    try{
+      var list = document.getElementById('y6list');
+      if(!list) return;
+
+      /* 1) Motivasyon şeridi: silinmişse aynı yere geri koy */
+      var mot = list.querySelector('.y13-motive');
+      if(!mot){
+        mot = document.createElement('div');
+        mot.className = 'y13-motive';
+        var anchor = list.querySelector('.y6-sec, .y9-card');
+        if(anchor && anchor.parentNode === list) list.insertBefore(mot, anchor);
+        else list.insertBefore(mot, list.firstChild);
+      }
+      if(mot.textContent !== motiveText()) mot.textContent = motiveText();
+
+      /* 2) Rozeti isim satırından alıp kelime sayısının soluna koy */
+      var cards = list.querySelectorAll('.y9-card');
+      for(var i = 0; i < cards.length; i++){
+        var card = cards[i];
+        var main = card.querySelector('.y9-main');
+        if(!main) continue;
+        var badge = card.querySelector('.y9-name .y12-fmini, .y9-name .y13-badge');
+        if(!badge) continue;
+        var metric = main.querySelector('.y9-metric');
+        if(metric && metric.parentNode === main) main.insertBefore(badge, metric);
+        else main.appendChild(badge);
+      }
+    }catch(e){}finally{
+      busy = false;
+    }
+  }
+
+  function schedule(){
+    if(raf) return;
+    raf = requestAnimationFrame(function(){ raf = 0; reconcile(); });
+  }
+
+  /* Eski y12 yerleştirme fonksiyonlarını etkisizleştir */
+  ['y12Badge','y12PlaceBadge','y12Place','y12PlaceInName','placeBadgeInName'].forEach(function(n){
+    try{ if(typeof window[n] === 'function') window[n] = function(){}; }catch(e){}
+  });
+
+  function boot(){
+    reconcile();
+    var list = document.getElementById('y6list');
+    if(list && window.MutationObserver){
+      try{ if(window.__y15mo) window.__y15mo.disconnect(); }catch(e){}
+      var mo = new MutationObserver(function(){ schedule(); });
+      mo.observe(list, {childList:true, subtree:true});
+      window.__y15mo = mo;
+    }
+    schedule();
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  setInterval(schedule, 1200);
+  try{ window.addEventListener('yumai:lang', schedule); }catch(e){}
+})();
 </script></body></html>
