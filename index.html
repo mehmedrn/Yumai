@@ -553,7 +553,6 @@ html body:not(.y5-sub) main{
   aspect-ratio:1!important;
   filter:drop-shadow(0 3px 5px rgba(120,70,30,.12));
 }
-.y9-card .y6-mini .mascot-fit{width:100%!important;height:100%!important}
 .y9-card .y6-mini .mascot-fit img{
   width:100%!important;height:100%!important;
   object-fit:contain!important;display:block!important;
@@ -786,13 +785,6 @@ html body:not(.y5-sub) main{
   box-shadow:none!important;
   overflow:hidden!important;
   filter:drop-shadow(0 3px 5px rgba(120,70,30,.12));
-}
-.y9-card .y6-av .y6-mini .mascot .mascot-fit{
-  position:absolute!important;
-  left:0!important;
-  top:0!important;
-  width:100%!important;
-  height:100%!important;
 }
 .y9-card .y6-av .y6-mini .mascot .mascot-fit img{
   width:100%!important;
@@ -9639,4 +9631,89 @@ f9Refresh();
   setInterval(sync,1500);
   try{ window.addEventListener('yumai:lang',sync); }catch(e){}
 })();
+<style id="ym-friends-cat-fix">
+.y9-card .y9-left {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+.y9-card .y9-left .y6-rank {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+}
+
+.y9-card .y9-left .y6-av,
+.y9-card .y9-left .y6-av .y6-mini,
+.y9-card .y9-left .y6-av .y6-mini .mascot.y6-cat-mini {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 58px !important;
+  height: 58px !important;
+  min-width: 58px !important;
+  min-height: 58px !important;
+  max-width: 58px !important;
+  max-height: 58px !important;
+  flex: 0 0 58px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  scale: none !important;
+  zoom: 1 !important;
+  overflow: visible !important;
+}
+
+.y9-card .y9-left .y6-av .y6-mini .mascot.y6-cat-mini .mascot-fit {
+  position: relative !important;
+  inset: auto !important;
+  left: auto !important;
+  top: auto !important;
+  margin: 0 auto !important;
+  height: 100% !important;
+  flex: none !important;
+  transform: none !important;
+  scale: none !important;
+  filter: drop-shadow(0 3px 5px rgba(120, 70, 30, 0.14));
+}
+
+.y9-card .y9-left .y6-av .y6-mini .mascot.y6-cat-mini .mascot-fit > img,
+.y9-card .y9-left .y6-av .y6-mini .mascot.y6-cat-mini .mascot-fit > svg {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+
+@media (max-width: 400px) {
+  .y9-card .y9-left .y6-av,
+  .y9-card .y9-left .y6-av .y6-mini,
+  .y9-card .y9-left .y6-av .y6-mini .mascot.y6-cat-mini {
+    width: 50px !important;
+    height: 50px !important;
+    min-width: 50px !important;
+    min-height: 50px !important;
+    max-width: 50px !important;
+    max-height: 50px !important;
+    flex: 0 0 50px !important;
+  }
+}
+</style>
 </script></body></html>
