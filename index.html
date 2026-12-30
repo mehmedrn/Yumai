@@ -666,6 +666,173 @@ html body:not(.y5-sub) main{
   padding:7px 10px;cursor:pointer;
 }
 </style>
+<style id="y13-catfix">
+/* ===== Y13-catfix: sıra dairesi + level kedisi yan yana, çerçevesiz ===== */
+.y9-card .y9-main{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  gap:10px!important;
+  min-width:0!important;
+}
+.y9-card .y9-left{
+  position:static!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  flex:0 0 auto!important;
+  padding:0!important;
+  margin:0!important;
+  float:none!important;
+  transform:none!important;
+}
+.y9-card .y9-left .y6-rank{
+  position:static!important;
+  order:0!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:28px!important;
+  height:28px!important;
+  min-width:28px!important;
+  max-width:28px!important;
+  min-height:28px!important;
+  max-height:28px!important;
+  flex:0 0 28px!important;
+  margin:0!important;
+  padding:0!important;
+  top:auto!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  border-radius:50%!important;
+  line-height:1!important;
+}
+.y9-card .y6-av{
+  position:static!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:58px!important;
+  height:58px!important;
+  min-width:58px!important;
+  max-width:58px!important;
+  min-height:58px!important;
+  max-height:58px!important;
+  flex:0 0 58px!important;
+  margin:0!important;
+  padding:0!important;
+  top:auto!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+.y9-card .y6-av .y6-mini{
+  position:static!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:58px!important;
+  height:58px!important;
+  min-width:58px!important;
+  max-width:58px!important;
+  min-height:58px!important;
+  max-height:58px!important;
+  flex:0 0 58px!important;
+  margin:0!important;
+  padding:0!important;
+  top:auto!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+.y9-card .y6-av .y6-mini .mascot{
+  position:relative!important;
+  display:block!important;
+  width:58px!important;
+  height:58px!important;
+  min-width:58px!important;
+  max-width:58px!important;
+  min-height:58px!important;
+  max-height:58px!important;
+  flex:0 0 58px!important;
+  margin:0!important;
+  padding:0!important;
+  aspect-ratio:1!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+  filter:drop-shadow(0 3px 5px rgba(120,70,30,.12));
+}
+.y9-card .y6-av .y6-mini .mascot .mascot-fit{
+  position:absolute!important;
+  left:0!important;
+  top:0!important;
+  width:100%!important;
+  height:100%!important;
+}
+.y9-card .y6-av .y6-mini .mascot .mascot-fit img{
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  display:block!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.y9-card .y9-info{
+  flex:1 1 auto!important;
+  min-width:0!important;
+}
+@media (max-width:380px){
+  .y9-card .y6-av,
+  .y9-card .y6-av .y6-mini,
+  .y9-card .y6-av .y6-mini .mascot{
+    width:50px!important;
+    height:50px!important;
+    min-width:50px!important;
+    max-width:50px!important;
+    min-height:50px!important;
+    max-height:50px!important;
+    flex:0 0 50px!important;
+  }
+  .y9-card .y9-left .y6-rank{
+    width:26px!important;
+    height:26px!important;
+    min-width:26px!important;
+    max-width:26px!important;
+    min-height:26px!important;
+    max-height:26px!important;
+    flex:0 0 26px!important;
+  }
+}
+</style>
 </head><body><span class="fly" style="left:8%;top:30%;animation-delay:0s" aria-hidden="true"></span><span class="fly" style="left:88%;top:22%;animation-delay:1.5s" aria-hidden="true"></span><span class="fly" style="left:14%;top:72%;animation-delay:3s" aria-hidden="true"></span><span class="fly" style="left:82%;top:64%;animation-delay:4.2s" aria-hidden="true"></span><span class="fly" style="left:50%;top:90%;animation-delay:2.2s" aria-hidden="true"></span><span class="fly" style="left:93%;top:85%;animation-delay:5.5s" aria-hidden="true"></span><main id="m"></main><script src="./data.js"></script><script>
 // ==== MASKOT AYARLARI: kayma olursa yalnızca burayı değiştirin ====
 // Sayılar çizilen görselin yüzdesidir. Override anahtarı maskot numarasıdır (1-27).
@@ -8967,18 +9134,34 @@ f9Refresh();
 (function(){
   'use strict';
 
-  function T(en, tr){
+  function isTR(){
+    var l = '';
+    try{ l = String(document.documentElement.getAttribute('lang') || '').toLowerCase(); }catch(e){}
+    if(l.indexOf('tr') === 0) return true;
+    if(l.indexOf('en') === 0) return false;
     try{
-      if(typeof window.y5t === 'function'){
-        var r = window.y5t(en, tr);
-        if(r) return r;
+      var keys = ['yumai_lang','lang','yumai_language','yumai_lang_v1'];
+      for(var i = 0; i < keys.length; i++){
+        var v = String(localStorage.getItem(keys[i]) || '').toLowerCase();
+        if(v.indexOf('tr') === 0) return true;
+        if(v.indexOf('en') === 0) return false;
       }
     }catch(e){}
-    var l = '';
     try{
-      l = (document.documentElement.getAttribute('lang') || localStorage.getItem('yumai_lang') || '').toLowerCase();
+      var bs = document.querySelectorAll('button, [role="button"]');
+      for(var j = 0; j < bs.length; j++){
+        var t = String(bs[j].textContent || '').trim().toUpperCase();
+        if(t !== 'TR' && t !== 'EN') continue;
+        var cn = String(bs[j].className || '');
+        var on = /(^|\s)(on|active|selected|is-active)(\s|$)/.test(cn) || bs[j].getAttribute('aria-pressed') === 'true';
+        if(on) return t === 'TR';
+      }
     }catch(e){}
-    return l.indexOf('tr') === 0 ? tr : en;
+    return false;
+  }
+
+  function T(en, tr){
+    return isTR() ? tr : en;
   }
 
   function defs(){
