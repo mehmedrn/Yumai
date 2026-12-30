@@ -1152,7 +1152,9 @@ function dataCard(){
 
 function bindData(){
   const done=msg=>{
-    S.lastBackupAt=Date.now(); save(); settings(); yToast(msg);
+    S.lastBackupAt=Date.now(); save();
+    try{ window.markBackupDone(); }catch(e){}
+    settings(); yToast(msg);
   };
   $('bkDown').onclick=()=>{
     try{
@@ -1342,17 +1344,17 @@ function devChange(fn){
   save();
 }
 function settings(){
- if(!ENABLE_DEV_TAB && tab=='dev') tab='general';
+ if(!isDevTabEnabled() && tab=='dev') tab='general';
  const n=S.n??1,t=S.times||DEF;
  const backup=safeGet(BACKUP_KEY);
  const pages={
- general:card('🌍','Language',chips('lang',[['tr','Türkçe'],['en','English']],S.lang||'tr'))+card('🎯','Correct answers needed to learn a word',step('goal',goal()))+dataCard(),
+ general:card('🌍','Language',chips('lang',[['tr','Türkçe'],['en','English']],S.lang||'tr'))+card('🎯','Correct answers needed to learn a word',step('goal',goal()))+dataCard()+`<p class="y-ver" data-dev-trigger="1"><small>Yumai · sürüm 1.0</small></p>`,
  sound:card('','Answer sounds',chips('snd',[['on','On'],['off','Off']],S.snd===false?'off':'on')),
  remind:card('⏰','Reminders per day',step('n',n)+t.slice(0,n).map((v,i)=>`<label class="time"><span>Reminder ${i+1}</span><input type="time" data-i="${i}" value="${v}"></label>`).join('')+(n?'<button class="big p" id="cal">Add to my calendar</button>':'')+`<p><small>${n?'This page cannot send notifications by itself. Your phone’s calendar rings daily at these times once you add the file. After changing times, delete the old events and add again.':'Reminders are off. If you added events to your calendar before, delete them there.'}</small></p><p id="msg"></p>`),
  dev:card('🧪','Test values','<p><small>These change your progress. Your real progress is kept until you restore it.</small></p>'+[['dl','Level',level()[0],1,100],['ds','Day Streak',streak(),0,365],['dw','Learned words',learned().length,0,W.length]].map(([id,label,v,lo,hi])=>`<label class="time"><span>${label}</span><input type="number" id="${id}" value="${v}" min="${lo}" max="${hi}"></label>`).join('')+'<button class="big p" id="apply">Apply</button>'+(backup?'<button id="restore">↩ Restore my real progress</button>':'')+`<p id="msg">${saved}</p>`)+card('🐾','Preview a cat',`<select id="pc"><option value="-1">Random</option>${NAMES.map((name,i)=>`<option value="${i}" ${i==preview?'selected':''}>${name}</option>`).join('')}</select>`)};
  saved='';
  $('m').innerHTML=`<button class="home" id="h" aria-label="Home">${logo}</button><h2>Settings</h2><nav class="tabs">${[['general','⚙️','General'],['sound','🔊','Sound'],['remind','🔔','Reminders'],['dev','🛠️','Developer']]
-  .filter(([k])=>ENABLE_DEV_TAB || k!='dev')
+  .filter(([k])=>isDevTabEnabled() || k!='dev')
   .map(([k,i,name])=>`<button class="${tab==k?'sel':''}" data-k="tab" data-v="${k}"><span>${i}</span><span>${name}</span></button>`).join('')}</nav>${pages[tab]}`;
  $('h').onclick=home;
  if(tab=='general') bindData();
@@ -2296,11 +2298,11 @@ Object.assign(Y6_TEXT,{
 // ----- Developer: sınırsız pati -----
 const Y7_DEV_KEY='yumai_dev_unlimited_poke';
 const devUnlimitedPoke=()=>
-  ENABLE_DEV_TAB && safeGet(Y7_DEV_KEY)==='1';
+  isDevTabEnabled() && safeGet(Y7_DEV_KEY)==='1';
 
 function y7DevToggle(){
   const apply=$('apply');
-  if(!ENABLE_DEV_TAB || !apply || $('y7up')) return;
+  if(!isDevTabEnabled() || !apply || $('y7up')) return;
   apply.insertAdjacentHTML('beforebegin',`
     <label style="display:flex;align-items:center;gap:.6rem;text-align:left">
       <input type="checkbox" id="y7up"
@@ -2335,14 +2337,23 @@ const y7Maps={
 
 y6Rpc=async function(fn,body){
   if(!y6On()) throw new Error('off');
+  if(typeof navigator!=='undefined' && navigator.onLine===false) throw new Error('offline');
   const key=SUPABASE_CONFIG.anonKey;
   const headers={'Content-Type':'application/json', apikey:key};
   if(key.startsWith('eyJ')) headers.Authorization=`Bearer ${key}`;
-  const res=await fetch(`${y6Url}/rest/v1/rpc/${fn}`,{
-    method:'POST',
-    headers,
-    body:JSON.stringify(body)
-  });
+  const ctrl=(typeof AbortController==='function') ? new AbortController() : null;
+  const timer=ctrl ? setTimeout(()=>ctrl.abort(),12000) : 0;
+  let res;
+  try{
+    res=await fetch(`${y6Url}/rest/v1/rpc/${fn}`,{
+      method:'POST',
+      headers,
+      body:JSON.stringify(body),
+      signal:ctrl ? ctrl.signal : undefined
+    });
+  }finally{
+    if(timer) clearTimeout(timer);
+  }
   const text=await res.text();
   if(!res.ok) throw new Error(text||res.status);
   const data=text ? JSON.parse(text) : null;
@@ -2467,7 +2478,7 @@ y6List=async function(){
   }
   const y6box=$('y6list');
   if(!y6box || !y6box.firstElementChild) y6Draw();
-  if(!y6On()) return;
+  if(!y6On() || navigator.onLine===false) return;
   try{
     const r=await y6Rpc('yumai_get_friendships',{
       p_code:y6Me.friendCode,
@@ -8440,6 +8451,117 @@ y6Pokes();
 f9Header();
 f9Cards();
 f9Refresh();
+
+/* ==== Service Worker kaydı + "Yeni sürüm hazır" bandı ==== */
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+
+  document.head.insertAdjacentHTML('beforeend',`<style>
+.y-sw-bar{position:fixed;z-index:115;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));
+  box-sizing:border-box;max-width:28rem;margin:0 auto;display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border:2px solid #E07A2B;border-radius:999px;background:#FBEED7;color:#4a2c1d;
+  font:800 .88rem/1.35 Nunito,system-ui,sans-serif;box-shadow:0 6px 18px #6b3f1a26}
+.y-sw-bar button{width:auto;margin:0;padding:6px 14px;border:0;border-radius:999px;flex:none;
+  background:#C8611B;color:#fff;font:800 .82rem Nunito,system-ui,sans-serif}
+</style>`);
+
+  var bar=null, waiting=null, reloading=false;
+
+  function showBar(reg){
+    waiting=reg.waiting||null;
+    if(bar) return;
+    bar=document.createElement('div');
+    bar.className='y-sw-bar';
+    bar.setAttribute('role','status');
+    bar.innerHTML='<span>Yeni sürüm hazır</span><button type="button">Yenile</button>';
+    document.body.appendChild(bar);
+    bar.querySelector('button').onclick=function(){
+      if(reloading) return;
+      reloading=true;
+      if(waiting) waiting.postMessage({type:'SKIP_WAITING'});
+      else location.reload();
+    };
+  }
+
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!reloading) return;
+    location.reload();
+  });
+
+  navigator.serviceWorker.register('./sw.js').then(function(reg){
+    if(reg.waiting) showBar(reg);
+    reg.addEventListener('updatefound',function(){
+      var nw=reg.installing;
+      if(!nw) return;
+      nw.addEventListener('statechange',function(){
+        if(nw.state==='installed' && navigator.serviceWorker.controller) showBar(reg);
+      });
+    });
+    document.addEventListener('visibilitychange',function(){
+      if(document.visibilityState==='visible') reg.update().catch(function(){});
+    });
+  }).catch(function(e){ console.warn('yumai sw',e); });
+})();
+
+/* ==== JSON yedekleme hatırlatıcısı ==== */
+(function(){
+  var LAST='yumai_last_backup_ts', SNOOZE='yumai_backup_snooze_ts';
+  var DAY=86400000, PERIOD=14*DAY, SNOOZE_MS=DAY;
+  var bar=null;
+
+  document.head.insertAdjacentHTML('beforeend',`<style>
+.y-bk-bar{position:fixed;z-index:105;left:12px;right:12px;
+  bottom:calc(84px + env(safe-area-inset-bottom));box-sizing:border-box;max-width:28rem;margin:0 auto;
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid #E3B77C;
+  border-radius:18px;background:#FFF6E6;color:#4a2c1d;
+  font:700 .85rem/1.35 Nunito,system-ui,sans-serif;box-shadow:0 6px 18px #6b3f1a1f}
+.y-bk-bar button{width:auto;margin:0;padding:6px 14px;border:0;border-radius:999px;flex:none;
+  background:#C8611B;color:#fff;font:800 .8rem Nunito,system-ui,sans-serif}
+</style>`);
+
+  function num(k){
+    var v=Number(safeGet(k));
+    return isFinite(v) && v>0 ? v : 0;
+  }
+  function hasProgress(){
+    try{
+      var o=JSON.parse(safeGet('kampul')||'null');
+      if(!o) return false;
+      return Number(o.xp)>0 || (o.p && Object.keys(o.p).length>0);
+    }catch(e){ return false; }
+  }
+  function hide(){
+    if(bar && bar.parentNode) bar.parentNode.removeChild(bar);
+    bar=null;
+  }
+  window.markBackupDone=function(){
+    safeSet(LAST,String(Date.now()));
+    safeSet(SNOOZE,'0');
+    hide();
+  };
+  function check(){
+    if(bar) return;
+    if(!hasProgress()) return;
+    var last=num(LAST);
+    if(!last){ safeSet(LAST,String(Date.now())); return; }
+    if(Date.now()-last < PERIOD) return;
+    if(Date.now() < num(SNOOZE)) return;
+    bar=document.createElement('div');
+    bar.className='y-bk-bar';
+    bar.setAttribute('role','status');
+    bar.innerHTML='<span>Yedeğini almayı unutma</span><button type="button">Tamam</button>';
+    document.body.appendChild(bar);
+    bar.querySelector('button').onclick=function(){
+      safeSet(SNOOZE,String(Date.now()+SNOOZE_MS));
+      hide();
+    };
+  }
+  check();
+  setTimeout(check,2500);
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible') check();
+  });
+})();
 </script><script>
 (()=>{
   const MOODS=['normal','blink','wink','happy','surprised'];
