@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#fbf6ec"><title>YUMAI</title>
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -1231,7 +1231,7 @@ function settings(){
  const n=S.n??1,t=S.times||DEF;
  const backup=safeGet(BACKUP_KEY);
  const pages={
- general:card('🌍','Language',chips('lang',[['en','English'],['tr','Türkçe']],S.lang||'en'))+card('🎯','Correct answers needed to learn a word',step('goal',goal()))+dataCard(),
+ general:card('🌍','Language',chips('lang',[['tr','Türkçe'],['en','English']],S.lang||'tr'))+card('🎯','Correct answers needed to learn a word',step('goal',goal()))+dataCard(),
  sound:card('','Answer sounds',chips('snd',[['on','On'],['off','Off']],S.snd===false?'off':'on')),
  remind:card('⏰','Reminders per day',step('n',n)+t.slice(0,n).map((v,i)=>`<label class="time"><span>Reminder ${i+1}</span><input type="time" data-i="${i}" value="${v}"></label>`).join('')+(n?'<button class="big p" id="cal">Add to my calendar</button>':'')+`<p><small>${n?'This page cannot send notifications by itself. Your phone’s calendar rings daily at these times once you add the file. After changing times, delete the old events and add again.':'Reminders are off. If you added events to your calendar before, delete them there.'}</small></p><p id="msg"></p>`),
  dev:card('🧪','Test values','<p><small>These change your progress. Your real progress is kept until you restore it.</small></p>'+[['dl','Level',level()[0],1,100],['ds','Day Streak',streak(),0,365],['dw','Learned words',learned().length,0,W.length]].map(([id,label,v,lo,hi])=>`<label class="time"><span>${label}</span><input type="number" id="${id}" value="${v}" min="${lo}" max="${hi}"></label>`).join('')+'<button class="big p" id="apply">Apply</button>'+(backup?'<button id="restore">↩ Restore my real progress</button>':'')+`<p id="msg">${saved}</p>`)+card('🐾','Preview a cat',`<select id="pc"><option value="-1">Random</option>${NAMES.map((name,i)=>`<option value="${i}" ${i==preview?'selected':''}>${name}</option>`).join('')}</select>`)};
@@ -1242,7 +1242,7 @@ function settings(){
  $('h').onclick=home;
  if(tab=='general') bindData();
  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const{k,v}=b.dataset;
-  if(k=='tab')tab=v;else if(k=='lang')S.lang=v;else if(k=='snd')S.snd=v=='on';
+  if(k=='tab')tab=v;else if(k=='lang'){S.lang=v;try{document.documentElement.lang=v}catch(e){}try{window.dispatchEvent(new CustomEvent('yumai:lang',{detail:v}))}catch(e){}}else if(k=='voice'){S.voice=v;tick(true)}
   else if(k=='goal')S.goal=Math.min(10,Math.max(1,goal()+ +v));else if(k=='n')S.n=Math.min(5,Math.max(0,n+ +v));save();settings()});
  document.querySelectorAll('[data-i]').forEach(x=>x.onchange=()=>{const c=[...t];c[x.dataset.i]=x.value||c[x.dataset.i];S.times=c;save()});
  if(tab=='dev'){
@@ -1462,8 +1462,9 @@ function play(queue,learning,done_){
 }
 // Arayüz Türkçesi: sorular ve şıklar İngilizce kalır.
 const TR={'General':'Genel','Reminders':'Hatırlatma','Developer':'Geliştirici','Test values':'Test değerleri','These change your progress. Your real progress is kept until you restore it.':'Bunlar ilerlemenizi değiştirir. Gerçek ilerlemeniz geri yükleyene kadar saklanır.','Level':'Seviye','Learned words':'Öğrenilen kelime','Apply':'Uygula','↩ Restore my real progress':'↩ Gerçek ilerlememi geri yükle','Preview a cat':'Kedi önizle','Random':'Rastgele','✓ Applied':'✓ Uygulandı','✓ Restored':'✓ Geri yüklendi','WORDS LEARNED':'ÖĞRENİLEN KELİME','Day Streak':'Gün Serisi','⏰ Don’t lose it!':'⏰ Serini kaçırma!','Learn':'Öğren','Learn More':'Daha Fazla Öğren','General Review':'Genel Tekrar','⚙️ Settings':'⚙️ Ayarlar','Play a round first.':'Önce bir tur oyna.','Settings':'Ayarlar','Language':'Dil','Learning':'Öğrenme','Correct answers needed to learn a word':'Bir kelimeyi öğrenmek için gereken doğru sayısı','Sound':'Ses','Answer sounds':'Cevap sesleri','On':'Açık','Off':'Kapalı','Sound type':'Ses türü','Classic tick':'Klasik tık','Cat meow':'Kedi miyavı','▶ Correct':'▶ Doğru','▶ Wrong':'▶ Yanlış','Notifications':'Bildirimler','Reminders per day':'Günlük hatırlatma sayısı','Add to my calendar':'Takvimime ekle','This page cannot send notifications by itself. Your phone’s calendar rings daily at these times once you add the file. After changing times, delete the old events and add again.':'Bu sayfa kendisi bildirim gönderemez. Dosyayı ekleyince telefonunuzun takvimi her gün bu saatlerde hatırlatır. Saatleri değiştirirseniz eski etkinlikleri silip yeniden ekleyin.','Reminders are off. If you added events to your calendar before, delete them there.':'Hatırlatmalar kapalı. Daha önce takvime eklediyseniz oradan silin.','Open the saved file to add it to your calendar.':'Takvime eklemek için kaydedilen dosyayı açın.','The file could not be saved here. Please set daily alarms in your phone’s clock app.':'Dosya burada kaydedilemedi. Telefonunuzun saat uygulamasından alarm kurun.','Badges':'Rozetler','✓ Unlocked':'✓ Açıldı','Round complete':'Tur tamamlandı','Home':'Ana ekran','Next':'Sonraki','Check':'Kontrol et','✓ Correct':'✓ Doğru','✗ Answer:':'✗ Cevap:',
-'Tiny Kitten':'Minik Yavru','Cream Kitten':'Krem Yavru','Tabby':'Tekir','Ginger Cat':'Sarman','Tuxedo Cat':'Smokin Kedi','Siamese':'Siyam','Van Cat':'Van Kedisi','Angora':'Ankara Kedisi','British Blue':'British Blue','Persian':'İran Kedisi','Calico':'Üç Renkli','Scottish Fold':'Scottish Fold','Lynx':'Vaşak','Ocelot':'Oselo','Serval':'Serval','Caracal':'Karakulak','Cheetah':'Çita','Leopard':'Leopar','Jaguar':'Jaguar','Puma':'Puma','Snow Leopard':'Kar Leoparı','Black Panther':'Kara Panter','Tiger':'Kaplan','White Tiger':'Beyaz Kaplan','Lion':'Aslan','King Lion':'Kral Aslan'};
-const TRX=[[/^Level (\d+)$/,'Seviye $1'],[/^Level (\d+) · (\d+) XP$/,'Seviye $1 · $2 XP'],[/^🔒 (-?\d+) XP to go$/,'🔒 $1 XP kaldı'],[/^Your XP: (\d+)$/,'XP puanın: $1'],[/^Reminder (\d+)$/,'Hatırlatma $1'],[/^🐾 Rescue your (\d+)-day streak \(12 questions\)$/,'🐾 $1 günlük serini kurtar (12 soru)'],[/^Current set: (\d+) \/ (\d+) correct answers · (\d+) rounds$/,'Bu set: $1 / $2 doğru · $3 tur'],[/^A word is learned after (\d+) different correct question\(s\)\.$/,'Bir kelime $1 farklı doğru sorudan sonra öğrenilmiş sayılır.'],[/^(\d+) \/ 12 correct · \+(\d+) XP$/,'$1 / 12 doğru · +$2 XP'],[/^🐱 Streak restored: (\d+) days$/,'🐱 Seri geri geldi: $1 gün']];
+'Tiny Kitten':'Minik Yavru','Cream Kitten':'Krem Yavru','Tabby':'Tekir','Ginger Cat':'Sarman','Tuxedo Cat':'Smokin Kedi','Siamese':'Siyam','Van Cat':'Van Kedisi','Angora':'Ankara Kedisi','British Blue':'British Blue','Persian':'İran Kedisi','Calico':'Üç Renkli','Scottish Fold':'Scottish Fold','Lynx':'Vaşak','Ocelot':'Oselo','Serval':'Serval','Caracal':'Karakulak','Cheetah':'Çita','Leopard':'Leopar','Jaguar':'Jaguar','Puma':'Puma','Snow Leopard':'Kar Leoparı','Black Panther':'Kara Panter','Tiger':'Kaplan','White Tiger':'Beyaz Kaplan','Lion':'Aslan','King Lion':'Kral Aslan',
+'MAX':'MAKS','Friends':'Arkadaşlar','Profile':'Profil','Cats':'Kediler','Duel':'Düello','Duels':'Düellolar','Poke':'Pati At','Leader':'Lider','YOU':'SEN','You':'Sen','Save':'Kaydet','Copy':'Kopyala','Add Friend':'Arkadaş Ekle','Friend Code':'Arkadaş Kodu','Nickname':'Takma ad','Today':'Bugün','Yesterday':'Dün','Just now':'Az önce','All Badges':'Tüm Rozetler','All':'Tümü','Words':'Kelime','Streak':'Seri','Social':'Sosyal','Display on Profile':'Profilde Sergile','Displayed ✓':'Sergileniyor ✓','Next Goal':'Sıradaki Hedef','Your badge':'Senin rozetin','Badge':'Rozet','Unlocked':'Açıldı','Locked':'Kilitli','Close':'Kapat','Total XP':'Toplam XP','Monthly Streak Calendar':'Aylık Seri Takvimi','Exam':'Sınav','Exam date':'Sınav tarihi','Advance automatically on correct answer':'Doğru cevapta otomatik ilerle','Cloud Sync':'Bulut Eşitleme','Sync now':'Şimdi eşitle','Synced':'Eşitlendi','You’re leading the pack!':'1. sıradasın, harika gidiyorsun!','You\'re leading the pack!':'1. sıradasın, harika gidiyorsun!','You are leading!':'Lider sensin!','words':'kelime','word':'kelime','days':'gün','day':'gün'};
+const TRX=[[/^Level (\d+)$/,'Seviye $1'],[/^Level (\d+) · (\d+) XP$/,'Seviye $1 · $2 XP'],[/^🔒 (-?\d+) XP to go$/,'🔒 $1 XP kaldı'],[/^Your XP: (\d+)$/,'XP puanın: $1'],[/^Reminder (\d+)$/,'Hatırlatma $1'],[/^🐾 Rescue your (\d+)-day streak \(12 questions\)$/,'🐾 $1 günlük serini kurtar (12 soru)'],[/^Current set: (\d+) \/ (\d+) correct answers · (\d+) rounds$/,'Bu set: $1 / $2 doğru · $3 tur'],[/^A word is learned after (\d+) different correct question\(s\)\.$/,'Bir kelime $1 farklı doğru sorudan sonra öğrenilmiş sayılır.'],[/^(\d+) \/ 12 correct · \+(\d+) XP$/,'$1 / 12 doğru · +$2 XP'],[/^🐱 Streak restored: (\d+) days$/,'🐱 Seri geri geldi: $1 gün'],[/^(\d+) words$/,'$1 kelime'],[/^(\d+) word$/,'$1 kelime'],[/^Streak (\d+)$/,'Seri $1'],[/^Lv\. (\d+)$/,'Sv. $1'],[/^(\d+) \/ (\d+) badges$/,'$1 / $2 rozet'],[/^Only (\d+) to go!$/,'Sadece $1 kaldı!'],[/^(\d+) more to go!$/,'$1 tane kaldı!'],[/^(\d+) left!$/,'$1 kaldı!'],[/^(\d+) days? ago$/,'$1 gün önce'],[/^(\d+) min ago$/,'$1 dk önce'],[/^(\d+) h ago$/,'$1 sa önce']];
 Object.assign(TR,{
   // Home
   'Start Learning':'Öğrenmeye Başla',
@@ -9617,4 +9618,25 @@ f9Refresh();
   else boot();
 })();
 </script>
-</body></html>
+<script id="y14-lang">
+(function(){
+  function lang(){
+    try{ if(typeof S!=='undefined' && (S.lang==='tr'||S.lang==='en')) return S.lang; }catch(e){}
+    var a=String(document.documentElement.getAttribute('lang')||'').toLowerCase();
+    return a.indexOf('tr')===0?'tr':'en';
+  }
+  window.yumaiLang=lang;
+  window.yumaiLocale=function(){ return lang()==='tr'?'tr-TR':'en-US'; };
+  function sync(){
+    try{ var l=lang(); if(document.documentElement.getAttribute('lang')!==l) document.documentElement.setAttribute('lang',l); }catch(e){}
+  }
+  sync();
+  var oD=Date.prototype.toLocaleDateString,oS=Date.prototype.toLocaleString,oT=Date.prototype.toLocaleTimeString;
+  Date.prototype.toLocaleDateString=function(l,o){ return oD.call(this, l||window.yumaiLocale(), o); };
+  Date.prototype.toLocaleString=function(l,o){ return oS.call(this, l||window.yumaiLocale(), o); };
+  Date.prototype.toLocaleTimeString=function(l,o){ return oT.call(this, l||window.yumaiLocale(), o); };
+  try{ new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['lang']}); }catch(e){}
+  setInterval(sync,1500);
+  try{ window.addEventListener('yumai:lang',sync); }catch(e){}
+})();
+</script></body></html>
