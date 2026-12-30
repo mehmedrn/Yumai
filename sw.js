@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yumai-v11';
+const CACHE_NAME = 'yumai-v12';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -60,8 +60,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // manifest.json: Önce ağ, çevrimdışıysa önbellek
-  if (url.pathname.endsWith('manifest.json')) {
+  // manifest.json ve data.js: Önce ağ, çevrimdışıysa önbellek
+  if (url.pathname.endsWith('manifest.json') || url.pathname.endsWith('data.js')) {
     event.respondWith(
       fetch(req)
         .then((res) => {

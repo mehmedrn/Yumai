@@ -9100,7 +9100,7 @@ f9Refresh();
     var d = defById(String(id));
     if(!d || !d.img) return '';
     var nm = lang() === 'tr' ? d.tr : d.en;
-    return '<span class="y12-fmini" title="' + esc(nm) + '" aria-label="' + esc(nm) + '">' +
+    return '<span class="y12-fmini y13-badge" title="' + esc(nm) + '" aria-label="' + esc(nm) + '">' +
            '<img src="' + esc(d.img) + '" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></span>';
   }
 
@@ -9112,8 +9112,8 @@ f9Refresh();
       try{
         var badge = friendBadgeHTML(r);
         if(badge && typeof html === 'string'){
-          var out = html.replace(/(<div class="y9-name">[\s\S]*?<\/b>)/, '$1' + badge);
-          if(out === html) out = html.replace('</b>', '</b>' + badge);
+          var out = html.replace(/(<div class="y9-metric">)/, badge + '$1');
+          if(out === html) out = html.replace(/(<div class="y9-name">[\s\S]*?<\/b>)/, '$1' + badge);
           html = out;
         }
       }catch(e){}
@@ -9626,6 +9626,7 @@ f9Refresh();
   /* --- 6) Çalıştırma --- */
   var timer = null;
   var origRefresh = null;
+  var y13busy = false;
 
   function decorateProfile(){
     var slots = document.querySelectorAll('.pf-bslot');
@@ -9653,13 +9654,18 @@ f9Refresh();
   }
 
   function enhance(){
+    if(y13busy) return;
+    y13busy = true;
     try{
       var changed = syncFriends();
       decorate();
       decorateProfile();
       decorateModal();
       if(changed && typeof origRefresh === 'function') origRefresh();
-    }catch(e){}
+      try{ window.dispatchEvent(new CustomEvent('yumai:friends')); }catch(e){}
+    }catch(e){}finally{
+      y13busy = false;
+    }
   }
 
   function schedule(){
@@ -9670,8 +9676,12 @@ f9Refresh();
   function boot(){
     enhance();
     try{
-      var mo = new MutationObserver(function(){ schedule(); });
-      mo.observe(document.body, { childList: true, subtree: true });
+      var host = document.getElementById('m') || document.body;
+      var mo = new MutationObserver(function(){
+        if(y13busy) return;
+        schedule();
+      });
+      mo.observe(host, { childList: true, subtree: true });
     }catch(e){}
     try{
       if(window.Y12Badges && typeof window.Y12Badges.refresh === 'function' && !window.Y12Badges.__y13){
@@ -9713,6 +9723,7 @@ f9Refresh();
   setInterval(sync,1500);
   try{ window.addEventListener('yumai:lang',sync); }catch(e){}
 })();
+</script>
 <style id="ym-friends-cat-fix">
 .y9-card .y9-left {
   display: flex !important;
@@ -9808,7 +9819,7 @@ f9Refresh();
   height: 100% !important;
 }
 </style>
-</script><script id="y15-friends-lock">
+<script id="y15-friends-lock">
 (function(){
   var busy = false;
   var raf = 0;
@@ -9874,20 +9885,11 @@ f9Refresh();
 
   function boot(){
     reconcile();
-    var list = document.getElementById('y6list');
-    if(list && window.MutationObserver){
-      try{ if(window.__y15mo) window.__y15mo.disconnect(); }catch(e){}
-      var mo = new MutationObserver(function(){ schedule(); });
-      mo.observe(list, {childList:true, subtree:true});
-      window.__y15mo = mo;
-    }
-    schedule();
+    try{ window.addEventListener('yumai:lang', schedule); }catch(e){}
+    try{ window.addEventListener('yumai:friends', schedule); }catch(e){}
   }
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
-
-  setInterval(schedule, 1200);
-  try{ window.addEventListener('yumai:lang', schedule); }catch(e){}
 })();
 </script></body></html>
