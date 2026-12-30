@@ -511,31 +511,53 @@ html body:not(.y5-sub) main{
 /* ===== Y13: Friends kartları (gerçek DOM: .y9-card > .y9-main) ===== */
 .y9-card{min-width:0;max-width:100%;box-sizing:border-box}
 .y9-card .y9-main{display:flex;align-items:center;gap:10px;min-width:0}
-.y9-card .y9-left{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.y9-card .y9-left .y6-rank{order:-1}
+.y9-card .y9-left{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}
 
 .y9-card .y6-rank{
-  display:inline-flex;align-items:center;justify-content:center;gap:2px;
-  width:26px;height:26px;min-width:26px;padding:0;border-radius:50%;
-  font-size:11px;font-weight:800;line-height:1;
-  background:#F6EADC;color:#8A5A32;border:0;box-shadow:none;
+  position:static!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:2px;
+  width:26px!important;height:26px!important;min-width:26px!important;max-width:26px!important;
+  flex:0 0 26px!important;padding:0!important;margin:0!important;border-radius:50%;
+  font-size:11px!important;font-weight:800;line-height:1;
+  background:#F6EADC;color:#8A5A32;border:0!important;box-shadow:none;
+  top:auto!important;right:auto!important;left:auto!important;bottom:auto!important;
 }
 .y9-card .y6-rank .y6-ic{width:11px;height:11px}
 .y9-card .y6-rank.y6-r1{background:#FBE3A8;color:#7A4A0E;box-shadow:inset 0 0 0 1px #E7C46A}
 .y9-card .y6-rank.y6-r2{background:#E9E9EC;color:#5B5B66;box-shadow:inset 0 0 0 1px #CFCFD6}
 .y9-card .y6-rank.y6-r3{background:#F3D6BE;color:#8A4E24;box-shadow:inset 0 0 0 1px #DDA97C}
 
-.y9-card .y6-av,
-.y9-card .y6-mini{
-  width:56px;height:56px;min-width:56px;max-width:56px;max-height:56px;
+.y9-card .y6-av{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:auto!important;height:auto!important;min-width:0!important;
   padding:0!important;margin:0!important;
   border:0!important;border-radius:0!important;
   background:transparent!important;box-shadow:none!important;
-  display:flex;align-items:center;justify-content:center;
   overflow:visible!important;
 }
-.y9-card .y6-mini .mascot{width:56px;height:56px}
-.y9-card .y6-mini img{filter:drop-shadow(0 3px 5px rgba(120,70,30,.12))}
+.y9-card .y6-mini{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:56px!important;height:56px!important;
+  min-width:56px!important;max-width:56px!important;
+  min-height:56px!important;max-height:56px!important;
+  flex:0 0 56px!important;
+  padding:0!important;margin:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  overflow:visible!important;
+}
+.y9-card .y6-mini .mascot{
+  width:56px!important;height:56px!important;
+  min-width:56px!important;max-width:56px!important;
+  min-height:56px!important;max-height:56px!important;
+  aspect-ratio:1!important;
+  filter:drop-shadow(0 3px 5px rgba(120,70,30,.12));
+}
+.y9-card .y6-mini .mascot-fit{width:100%!important;height:100%!important}
+.y9-card .y6-mini .mascot-fit img{
+  width:100%!important;height:100%!important;
+  object-fit:contain!important;display:block!important;
+}
 
 .y9-card .y9-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
 .y9-card .y9-name{display:flex;align-items:center;gap:6px;min-width:0}
@@ -620,10 +642,28 @@ html body:not(.y5-sub) main{
 
 @media (max-width:380px){
   .y9-card .y9-main{gap:8px}
-  .y9-card .y6-av,.y9-card .y6-mini{width:48px;height:48px;min-width:48px;max-width:48px;max-height:48px}
-  .y9-card .y6-mini .mascot{width:48px;height:48px}
+  .y9-card .y6-mini{width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;min-height:48px!important;max-height:48px!important;flex:0 0 48px!important}
+  .y9-card .y6-mini .mascot{width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;min-height:48px!important;max-height:48px!important}
   .y9-card .y12-fmini{width:42px!important;height:42px!important;min-width:42px!important;max-width:42px!important;max-height:42px!important;flex:0 0 42px!important}
   .y9-card .y12-fmini img{width:42px!important;height:42px!important;max-width:42px!important;max-height:42px!important}
+}
+
+/* ===== Y13: Profile rozeti -> All Badges ===== */
+.pf-bslot{
+  position:relative!important;
+  cursor:pointer;
+  overflow:visible!important;
+}
+.pf-bslot .y13-pfcount{
+  position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);
+  font-size:10px;font-weight:800;line-height:1.5;
+  color:#8A5A32;background:#F6EADC;border-radius:999px;
+  padding:1px 7px;white-space:nowrap;pointer-events:none;
+}
+.y13-pop-all{
+  margin-top:10px;width:100%;border:0;border-radius:999px;
+  background:#F6E2C6;color:#7A4A0E;font-weight:800;font-size:12px;
+  padding:7px 10px;cursor:pointer;
 }
 </style>
 </head><body><span class="fly" style="left:8%;top:30%;animation-delay:0s" aria-hidden="true"></span><span class="fly" style="left:88%;top:22%;animation-delay:1.5s" aria-hidden="true"></span><span class="fly" style="left:14%;top:72%;animation-delay:3s" aria-hidden="true"></span><span class="fly" style="left:82%;top:64%;animation-delay:4.2s" aria-hidden="true"></span><span class="fly" style="left:50%;top:90%;animation-delay:2.2s" aria-hidden="true"></span><span class="fly" style="left:93%;top:85%;animation-delay:5.5s" aria-hidden="true"></span><main id="m"></main><script src="./data.js"></script><script>
@@ -8994,6 +9034,11 @@ f9Refresh();
       var c = cards[i];
       var main = c.querySelector('.y9-main');
       if(!main) continue;
+      var left = c.querySelector('.y9-left');
+      var rk = c.querySelector('.y6-rank');
+      if(left && rk && rk.parentElement !== left){
+        left.insertBefore(rk, left.firstChild);
+      }
       var fm = c.querySelector('.y12-fmini');
       if(fm){
         if(fm.parentElement !== main){
@@ -9206,13 +9251,23 @@ f9Refresh();
       '<button class="y13-pop-x" type="button" aria-label="Close">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' +
       '</button>' +
-      '<img alt=""><h4></h4><p></p><div class="y13-pop-own"></div>';
+      '<img alt=""><h4></h4><p></p><div class="y13-pop-own"></div>' +
+      (isSelf ? '<button class="y13-pop-all" type="button"></button>' : '');
     box.querySelector('img').setAttribute('src', imgSrc);
     box.querySelector('h4').textContent = T(dd.en || dd.id, dd.tr || dd.en || dd.id);
     box.querySelector('p').textContent = T(dd.descEn || '', dd.descTr || dd.descEn || '');
     box.querySelector('.y13-pop-own').textContent = isSelf
       ? T('Your badge', 'Senin rozetin')
       : T((owner || 'Friend') + "'s badge", (owner || 'Arkadaş') + '’in rozeti');
+    var allBtn = box.querySelector('.y13-pop-all');
+    if(allBtn){
+      allBtn.textContent = T('All Badges', 'Tüm Rozetler');
+      allBtn.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        closePop();
+        openAll();
+      });
+    }
     document.body.appendChild(box);
 
     var r = anchor.getBoundingClientRect();
@@ -9243,11 +9298,40 @@ f9Refresh();
     };
   }
 
+  function openAll(){
+    try{
+      if(window.Y12Badges && typeof window.Y12Badges.open === 'function'){
+        window.Y12Badges.open();
+        return true;
+      }
+    }catch(e){}
+    try{
+      var m = document.getElementById('y12badges');
+      if(m){
+        m.removeAttribute('hidden');
+        m.classList.add('open','show');
+        m.style.display = 'flex';
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+
   document.addEventListener('click', function(e){
     var t = e.target;
     if(!t || !t.closest) return;
     if(t.closest('.y13-pop')) return;
-    var badge = t.closest('.y13-badge, .pf-bslot');
+
+    var pf = t.closest('.pf-bslot, .pf-bslot-pic');
+    if(pf){
+      e.preventDefault();
+      e.stopPropagation();
+      closePop();
+      openAll();
+      return;
+    }
+
+    var badge = t.closest('.y13-badge');
     if(badge){
       var info = badgeInfo(badge);
       if(!info) return;
@@ -9264,7 +9348,16 @@ f9Refresh();
     if(e.key !== 'Enter' && e.key !== ' ') return;
     var t = e.target;
     if(!t || !t.closest) return;
-    var badge = t.closest('.y13-badge, .pf-bslot');
+
+    var pf = t.closest('.pf-bslot, .pf-bslot-pic');
+    if(pf){
+      e.preventDefault();
+      closePop();
+      openAll();
+      return;
+    }
+
+    var badge = t.closest('.y13-badge');
     if(!badge) return;
     var info = badgeInfo(badge);
     if(!info) return;
@@ -9276,10 +9369,36 @@ f9Refresh();
   var timer = null;
   var origRefresh = null;
 
+  function decorateProfile(){
+    var slots = document.querySelectorAll('.pf-bslot');
+    var d = defs();
+    var total = d.length || 16;
+    var st = readB();
+    var un = st.unlocked || {};
+    var won = 0;
+    for(var i = 0; i < d.length; i++){
+      if(d[i] && un[d[i].id]) won++;
+    }
+    for(var s = 0; s < slots.length; s++){
+      var el = slots[s];
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      var c = el.querySelector('.y13-pfcount');
+      if(!c){
+        c = document.createElement('span');
+        c.className = 'y13-pfcount';
+        el.appendChild(c);
+      }
+      var txt = won + ' / ' + total;
+      if(c.textContent !== txt) c.textContent = txt;
+    }
+  }
+
   function enhance(){
     try{
       var changed = syncFriends();
       decorate();
+      decorateProfile();
       decorateModal();
       if(changed && typeof origRefresh === 'function') origRefresh();
     }catch(e){}
