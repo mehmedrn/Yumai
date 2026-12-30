@@ -507,6 +507,148 @@ html body:not(.y5-sub) main{
   display:block !important;
 }
 </style>
+<style id="y13-style">
+/* ===== Y13: Friends kartları ===== */
+.y13-card{
+  display:grid;
+  grid-template-columns:26px 56px minmax(0,1fr) 48px auto;
+  grid-template-areas:"rank cat info badge metrics";
+  align-items:center;
+  column-gap:10px;
+  row-gap:8px;
+  padding:10px 12px;
+  border-radius:16px;
+  border:1px solid #F0E2D2;
+  background:#FFFDF9;
+  box-sizing:border-box;
+  max-width:100%;
+  overflow:visible;
+}
+.y13-card > .y13-rank{grid-area:rank;justify-self:center}
+.y13-card > .y13-catbox{grid-area:cat;justify-self:center}
+.y13-card > .y13-info{grid-area:info;min-width:0;display:flex;flex-direction:column;gap:3px}
+.y13-card > .y13-badge{grid-area:badge;justify-self:center;align-self:center}
+.y13-card > .y13-metrics{grid-area:metrics;justify-self:end;text-align:right;min-width:50px}
+.y13-card > .y13-actions{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.y13-rank{
+  display:flex;align-items:center;justify-content:center;
+  width:26px;height:26px;border-radius:50%;
+  font-size:12px;font-weight:800;line-height:1;
+  background:#F6EADC;color:#8A5A32;
+  flex:0 0 26px;
+}
+.y13-r1{background:#FBE3A8;color:#7A4A0E;box-shadow:inset 0 0 0 1px #E7C46A}
+.y13-r2{background:#E9E9EC;color:#5B5B66;box-shadow:inset 0 0 0 1px #CFCFD6}
+.y13-r3{background:#F3D6BE;color:#8A4E24;box-shadow:inset 0 0 0 1px #DDA97C}
+
+.y13-catbox{
+  width:56px;height:56px;
+  display:flex;align-items:center;justify-content:center;
+  border:0!important;background:transparent!important;border-radius:0!important;
+  box-shadow:none!important;padding:0!important;overflow:visible!important;
+}
+.y13-cat{
+  width:56px;height:56px;max-width:56px;max-height:56px;
+  object-fit:contain;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  filter:drop-shadow(0 3px 5px rgba(120,70,30,.12));
+}
+
+.y13-badge{
+  width:48px!important;height:48px!important;
+  min-width:48px!important;max-width:48px!important;
+  max-height:48px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  margin:0!important;padding:0!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  overflow:visible!important;flex:0 0 48px!important;
+  cursor:pointer;
+}
+.y13-badge img{
+  width:48px!important;height:48px!important;
+  max-width:48px!important;max-height:48px!important;
+  object-fit:contain!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  display:block!important;
+}
+
+.y13-info .y9-name{display:flex;align-items:center;gap:6px;min-width:0}
+.y13-info .y9-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.y13-info .y9-self{
+  flex:0 0 auto;font-size:9px;font-weight:800;letter-spacing:.04em;
+  padding:1px 6px;border-radius:999px;background:#F3D9BE;color:#8A4E24;
+}
+
+.y13-streak{
+  color:#7A3E12!important;
+  background:#FDEBD8!important;
+  border-radius:999px!important;
+  padding:2px 8px!important;
+  font-weight:800!important;
+  font-size:11px!important;
+  line-height:1.5!important;
+  white-space:nowrap;
+}
+
+.y13-card.y13-first{border-color:#EBCB86;background:#FFFBF1}
+.y13-card.y13-self{border-color:#E9C9A6;background:#FFF8F0}
+
+.y13-motive{
+  display:flex;align-items:center;gap:8px;
+  margin:8px 0 10px;padding:9px 12px;
+  border-radius:14px;background:#FFF4E4;border:1px solid #F3DFC4;
+  color:#8A4E24;font-size:12.5px;font-weight:700;line-height:1.35;
+}
+
+/* ===== Y13: All Badges özeti ===== */
+.y13-summary{
+  margin:0 0 10px;padding:12px;
+  border-radius:16px;background:#FFF6EA;border:1px solid #F2E0C8;
+}
+.y13-sum-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:800;color:#7A4A0E;font-size:13px}
+.y13-sum-bar{height:8px;border-radius:999px;background:#F0E2D0;overflow:hidden;margin:8px 0 6px}
+.y13-sum-bar i{display:block;height:100%;border-radius:999px;background:#E9A64B;transition:width .5s ease}
+.y13-sum-msg{font-size:12px;color:#8A5A32;font-weight:600}
+.y13-next{
+  display:flex;align-items:center;gap:10px;
+  margin-top:10px;padding-top:10px;
+  border-top:1px dashed #EBD9C2;cursor:pointer;
+}
+.y13-next img{width:38px;height:38px;object-fit:contain;background:transparent;border:0;border-radius:0;flex:0 0 38px}
+.y13-next-t{flex:1;min-width:0;font-size:12px;font-weight:700;color:#7A4A0E}
+.y13-next-t small{display:block;font-weight:600;color:#A07A52;font-size:11px}
+.y13-fcount{font-size:10px;opacity:.75;margin-left:4px;font-weight:700}
+.y13-on{background:#FFF8EC!important;border-color:#F0DDBE!important}
+.y13-off{min-height:112px}
+
+/* ===== Y13: Rozet popover ===== */
+.y13-pop{
+  position:fixed;z-index:99999;
+  width:min(260px,calc(100vw - 32px));
+  background:#FFFDF8;border:1px solid #F0DFC8;border-radius:18px;
+  padding:14px;box-shadow:0 12px 32px rgba(120,70,30,.18);
+  text-align:center;
+  animation:y13pop .22s cubic-bezier(.2,1.3,.5,1);
+}
+@keyframes y13pop{0%{transform:scale(.86);opacity:0}100%{transform:scale(1);opacity:1}}
+.y13-pop img{width:84px;height:84px;object-fit:contain;background:transparent;border:0;border-radius:0;display:block;margin:0 auto 8px}
+.y13-pop h4{margin:0 0 4px;font-size:14px;font-weight:800;color:#6B3F14}
+.y13-pop p{margin:0;font-size:12px;line-height:1.45;color:#8A5A32}
+.y13-pop .y13-pop-own{margin-top:6px;font-size:11px;font-weight:700;color:#B07A45}
+.y13-pop-x{
+  position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;
+  border:0;background:#F6EADC;color:#8A5A32;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;line-height:0;
+}
+.y13-pop-x svg{display:block;width:12px;height:12px}
+
+@media (max-width:380px){
+  .y13-card{grid-template-columns:24px 48px minmax(0,1fr) 42px auto;column-gap:8px}
+  .y13-catbox,.y13-cat{width:48px;height:48px;max-width:48px;max-height:48px}
+  .y13-badge,.y13-badge img{width:42px!important;height:42px!important;max-width:42px!important;max-height:42px!important}
+}
+</style>
 </head><body><span class="fly" style="left:8%;top:30%;animation-delay:0s" aria-hidden="true"></span><span class="fly" style="left:88%;top:22%;animation-delay:1.5s" aria-hidden="true"></span><span class="fly" style="left:14%;top:72%;animation-delay:3s" aria-hidden="true"></span><span class="fly" style="left:82%;top:64%;animation-delay:4.2s" aria-hidden="true"></span><span class="fly" style="left:50%;top:90%;animation-delay:2.2s" aria-hidden="true"></span><span class="fly" style="left:93%;top:85%;animation-delay:5.5s" aria-hidden="true"></span><main id="m"></main><script src="./data.js"></script><script>
 // ==== MASKOT AYARLARI: kayma olursa yalnızca burayı değiştirin ====
 // Sayılar çizilen görselin yüzdesidir. Override anahtarı maskot numarasıdır (1-27).
@@ -8802,6 +8944,513 @@ f9Refresh();
       return true;
     }
   };
+})();
+</script>
+<script id="y13-enhance">
+(function(){
+  'use strict';
+
+  function T(en, tr){
+    try{
+      if(typeof window.y5t === 'function'){
+        var r = window.y5t(en, tr);
+        if(r) return r;
+      }
+    }catch(e){}
+    var l = '';
+    try{
+      l = (document.documentElement.getAttribute('lang') || localStorage.getItem('yumai_lang') || localStorage.getItem('lang') || '').toLowerCase();
+    }catch(e){}
+    return l.indexOf('tr') === 0 ? tr : en;
+  }
+
+  function defs(){
+    try{ return (window.Y12Badges && window.Y12Badges.defs) || []; }catch(e){ return []; }
+  }
+
+  function readBadges(){
+    try{ return JSON.parse(localStorage.getItem('yumai_badges_v1') || '{}') || {}; }catch(e){ return {}; }
+  }
+
+  function writeBadges(st){
+    try{ localStorage.setItem('yumai_badges_v1', JSON.stringify(st)); }catch(e){}
+  }
+
+  function cardOf(el){
+    var p = el.parentElement;
+    for(var i = 0; i < 6 && p; i++){
+      var c = p.className;
+      if(typeof c === 'string' && /y9-/.test(c) && !/y9-name/.test(c)) return p;
+      p = p.parentElement;
+    }
+    return el.parentElement ? el.parentElement.parentElement : null;
+  }
+
+  function friendsArray(){
+    var keys;
+    try{ keys = Object.keys(window); }catch(e){ return null; }
+    for(var i = 0; i < keys.length; i++){
+      var v;
+      try{ v = window[keys[i]]; }catch(e){ continue; }
+      if(!Array.isArray(v) || !v.length) continue;
+      var s = v[0];
+      if(s && typeof s === 'object' && (('friendCode' in s) || ('friend_code' in s))) return v;
+    }
+    return null;
+  }
+
+  function selfCode(){
+    try{
+      return String((window.y6Me && (window.y6Me.friendCode || window.y6Me.friend_code)) || '').trim();
+    }catch(e){ return ''; }
+  }
+
+  function friendCount(){
+    var arr = friendsArray();
+    if(arr){
+      var me = selfCode(), n = 0;
+      for(var i = 0; i < arr.length; i++){
+        var it = arr[i] || {};
+        var code = String(it.friendCode || it.friend_code || it.code || '').trim();
+        if(me && code && code === me) continue;
+        n++;
+      }
+      if(n > 0) return n;
+    }
+    var names = document.querySelectorAll('.y9-name');
+    var c = 0;
+    for(var j = 0; j < names.length; j++){
+      var card = cardOf(names[j]);
+      if(card && card.querySelector('.y9-self')) continue;
+      c++;
+    }
+    return c;
+  }
+
+  function syncFriends(){
+    var n = friendCount();
+    if(n <= 0) return 0;
+    var st = readBadges();
+    st.best = st.best || {};
+    st.unlocked = st.unlocked || {};
+    var changed = false;
+    var nextBest = Math.max(Number(st.best.friends) || 0, n);
+    if(Number(st.best.friends) !== nextBest){ st.best.friends = nextBest; changed = true; }
+    var d = defs();
+    for(var i = 0; i < d.length; i++){
+      var b = d[i];
+      if(!b || !b.id) continue;
+      var m = String(b.id).match(/^friends_(\d+)$/);
+      if(!m) continue;
+      if(n >= Number(m[1]) && !st.unlocked[b.id]){ st.unlocked[b.id] = Date.now(); changed = true; }
+    }
+    if(changed) writeBadges(st);
+    return n;
+  }
+
+  function decorateCard(card, idx){
+    if(!card || card.classList.contains('y13-card')) return;
+    var nameEl = card.querySelector('.y9-name');
+    if(!nameEl) return;
+
+    var info = nameEl;
+    while(info && info.parentElement !== card) info = info.parentElement;
+    if(info) info.classList.add('y13-info');
+
+    var fmini = card.querySelector('.y12-fmini');
+    if(fmini){
+      fmini.classList.add('y13-badge');
+      fmini.setAttribute('role', 'button');
+      fmini.setAttribute('tabindex', '0');
+    }
+
+    var imgs = card.querySelectorAll('img');
+    var cat = null;
+    for(var i = 0; i < imgs.length; i++){
+      if(imgs[i].closest('.y12-fmini')) continue;
+      cat = imgs[i];
+      break;
+    }
+    if(cat){
+      cat.classList.add('y13-cat');
+      if(cat.parentElement) cat.parentElement.classList.add('y13-catbox');
+    }
+
+    var rank = document.createElement('span');
+    rank.className = 'y13-rank y13-r' + (idx + 1);
+    rank.textContent = String(idx + 1);
+    card.insertBefore(rank, card.firstChild);
+
+    var rest = [];
+    for(var j = 0; j < card.children.length; j++){
+      var ch = card.children[j];
+      if(ch === rank || ch === info || ch === fmini) continue;
+      if(ch.classList.contains('y13-catbox')) continue;
+      rest.push(ch);
+    }
+
+    var metrics = null;
+    for(var m = 0; m < rest.length; m++){
+      var txt = (rest[m].textContent || '').trim();
+      if(/\d/.test(txt) && txt.length <= 24 && !/duel|poke|today/i.test(txt)){
+        metrics = rest[m];
+        break;
+      }
+    }
+    if(metrics) metrics.classList.add('y13-metrics');
+
+    var actions = [];
+    for(var n = 0; n < rest.length; n++){
+      if(rest[n] !== metrics) actions.push(rest[n]);
+    }
+    if(actions.length){
+      var wrap = document.createElement('div');
+      wrap.className = 'y13-actions';
+      for(var a = 0; a < actions.length; a++) wrap.appendChild(actions[a]);
+      card.appendChild(wrap);
+    }
+
+    var all = card.querySelectorAll('*');
+    for(var q = 0; q < all.length; q++){
+      var el = all[q];
+      var t = (el.textContent || '').trim();
+      var cn = (el.className || '').toString();
+      if(/streak|seri|fire|flame/i.test(cn)) el.classList.add('y13-streak');
+      else if(t.indexOf('🔥') > -1 && t.length <= 8) el.classList.add('y13-streak');
+    }
+
+    if(fmini) card.appendChild(fmini);
+
+    card.classList.add('y13-card');
+    if(idx === 0) card.classList.add('y13-first');
+    if(card.querySelector('.y9-self')) card.classList.add('y13-self');
+  }
+
+  function activeTab(){
+    var els = document.querySelectorAll('button, [role="tab"], .y9-tab');
+    for(var i = 0; i < els.length; i++){
+      var e = els[i];
+      var cn = (e.className || '').toString();
+      if(!/active|selected|(^|\s)on(\s|$)/i.test(cn)) continue;
+      var t = (e.textContent || '').trim().toLowerCase();
+      if(/words|level|streak|seri|kelime/.test(t)) return t;
+    }
+    return 'words';
+  }
+
+  function motive(cards){
+    if(!cards || cards.length < 2) return;
+    var rows = [];
+    for(var i = 0; i < cards.length; i++){
+      var card = cards[i];
+      var nb = card.querySelector('.y9-name b');
+      var nm = nb ? (nb.textContent || '').trim() : '';
+      var met = card.querySelector('.y13-metrics');
+      var val = 0;
+      if(met){
+        var mm = (met.textContent || '').match(/\d+/);
+        if(mm) val = parseInt(mm[0], 10);
+      }
+      rows.push({ name: nm, val: val, self: !!card.querySelector('.y9-self') });
+    }
+    var selfIdx = -1;
+    for(var s = 0; s < rows.length; s++){
+      if(rows[s].self){ selfIdx = s; break; }
+    }
+    if(selfIdx < 0) return;
+
+    var tab = activeTab();
+    var unitEn = 'words', unitTr = 'kelime';
+    if(/level/.test(tab)){ unitEn = 'levels'; unitTr = 'seviye'; }
+    else if(/streak|seri/.test(tab)){ unitEn = 'days'; unitTr = 'gün'; }
+
+    var msg;
+    if(selfIdx === 0){
+      msg = T("You're leading the pack!", '1. sıradasın, harika gidiyorsun!');
+    } else {
+      var above = rows[selfIdx - 1];
+      var diff = Math.max(0, (above.val || 0) - (rows[selfIdx].val || 0));
+      msg = T(diff + ' ' + unitEn + ' to pass ' + above.name, above.name + '’i geçmek için ' + diff + ' ' + unitTr + ' kaldı');
+    }
+
+    var host = cards[0].parentElement;
+    if(!host) return;
+    var strip = host.querySelector('.y13-motive');
+    if(!strip){
+      strip = document.createElement('div');
+      strip.className = 'y13-motive';
+      host.insertBefore(strip, cards[0]);
+    }
+    if(strip.textContent !== msg) strip.textContent = msg;
+  }
+
+  function decorateCards(){
+    var names = document.querySelectorAll('.y9-name');
+    if(!names.length) return;
+    var cards = [];
+    for(var i = 0; i < names.length; i++){
+      var c = cardOf(names[i]);
+      if(c && cards.indexOf(c) === -1) cards.push(c);
+    }
+    for(var k = 0; k < cards.length; k++) decorateCard(cards[k], k);
+    motive(cards);
+  }
+
+  function badgeModal(){
+    var m = document.getElementById('y12badges');
+    if(!m) return null;
+    try{
+      var cs = getComputedStyle(m);
+      if(cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return null;
+    }catch(e){}
+    return m;
+  }
+
+  function decorateModal(){
+    var m = badgeModal();
+    if(!m) return;
+    if(m.querySelector('.y13-summary')) return;
+
+    var imgs = m.querySelectorAll('img');
+    var badgeImgs = [];
+    for(var i = 0; i < imgs.length; i++){
+      var src = imgs[i].getAttribute('src') || '';
+      if(src.indexOf('badges/') > -1) badgeImgs.push(imgs[i]);
+    }
+    if(!badgeImgs.length) return;
+
+    var grid = badgeImgs[0].parentElement;
+    for(var g = 0; g < 6 && grid && grid !== m; g++){
+      var cand = grid.querySelectorAll('img');
+      var cnt = 0;
+      for(var c2 = 0; c2 < cand.length; c2++){
+        if((cand[c2].getAttribute('src') || '').indexOf('badges/') > -1) cnt++;
+      }
+      if(cnt >= 4) break;
+      grid = grid.parentElement;
+    }
+    if(!grid || grid === m) return;
+
+    var btns = m.querySelectorAll('button');
+    var filters = [];
+    for(var b = 0; b < btns.length; b++){
+      var t = (btns[b].textContent || '').trim().toLowerCase();
+      if(/^(all|words|streak|social|tümü|kelimeler|seri|sosyal)\b/.test(t)) filters.push(btns[b]);
+    }
+
+    var st = readBadges();
+    var un = st.unlocked || {};
+    var d = defs();
+    var total = d.length || 16;
+    var won = 0;
+    var per = { words: [0, 0], streak: [0, 0], social: [0, 0] };
+    for(var k = 0; k < d.length; k++){
+      var dd = d[k];
+      if(!dd) continue;
+      var isOn = !!un[dd.id];
+      if(isOn) won++;
+      var key = dd.sub || dd.cat || 'words';
+      if(key !== 'words' && key !== 'streak') key = 'social';
+      if(!per[key]) per[key] = [0, 0];
+      per[key][1]++;
+      if(isOn) per[key][0]++;
+    }
+
+    var pct = total ? Math.round((won / total) * 100) : 0;
+    var msg = pct >= 100 ? T('All badges unlocked. Legendary!', 'Tüm rozetler açıldı. Efsanesin!')
+      : pct >= 60 ? T('Great pace — keep it going!', 'Harika gidiyorsun, böyle devam!')
+      : pct >= 25 ? T('Solid start. Next badge is close.', 'İyi başlangıç. Sıradaki rozet yakın.')
+      : T('Every badge starts with one small step.', 'Her rozet küçük bir adımla başlar.');
+
+    var best = st.best || {};
+    var nextDef = null, nextRatio = -1, nextCur = 0;
+    for(var n2 = 0; n2 < d.length; n2++){
+      var nd = d[n2];
+      if(!nd || un[nd.id]) continue;
+      var key2 = nd.sub || nd.cat || 'words';
+      var cur = Number(best[key2] || 0);
+      var tgt = Number(nd.target || 1);
+      var ratio = tgt > 0 ? cur / tgt : 0;
+      if(ratio > nextRatio){ nextRatio = ratio; nextDef = nd; nextCur = cur; }
+    }
+
+    var sum = document.createElement('div');
+    sum.className = 'y13-summary';
+    var html = '';
+    html += '<div class="y13-sum-top"><span>' + T('Badge Progress', 'Rozet İlerlemesi') + '</span><span>' + won + ' / ' + total + ' · ' + pct + '%</span></div>';
+    html += '<div class="y13-sum-bar"><i style="width:' + pct + '%"></i></div>';
+    html += '<div class="y13-sum-msg"></div>';
+    if(nextDef){
+      var nName = T(nextDef.en || nextDef.id, nextDef.tr || nextDef.en || nextDef.id);
+      var nTgt = Number(nextDef.target || 1);
+      html += '<div class="y13-next" data-y13-next="1">' +
+        '<img src="' + (nextDef.img || '') + '" alt="" loading="lazy">' +
+        '<div class="y13-next-t"><span></span><small></small></div>' +
+      '</div>';
+    }
+    sum.innerHTML = html;
+    sum.querySelector('.y13-sum-msg').textContent = msg;
+    if(nextDef){
+      var nt = sum.querySelector('.y13-next-t');
+      nt.querySelector('span').textContent = T('Next up: ', 'Sıradaki: ') + nName;
+      nt.querySelector('small').textContent = nextCur + ' / ' + nTgt + ' · ' + T((nTgt - nextCur) + ' more to go', 'Sadece ' + (nTgt - nextCur) + ' kaldı');
+    }
+
+    var anchor = filters.length ? filters[0].parentElement : grid;
+    if(anchor && anchor.parentElement) anchor.parentElement.insertBefore(sum, anchor);
+    else if(grid.parentElement) grid.parentElement.insertBefore(sum, grid);
+
+    for(var f = 0; f < filters.length; f++){
+      var ft = (filters[f].textContent || '').trim().toLowerCase();
+      var label = '';
+      if(/^all|^tümü/.test(ft)) label = won + '/' + total;
+      else if(/^words|^kelimeler/.test(ft)) label = per.words[0] + '/' + per.words[1];
+      else if(/^streak|^seri/.test(ft)) label = per.streak[0] + '/' + per.streak[1];
+      else if(/^social|^sosyal/.test(ft)) label = per.social[0] + '/' + per.social[1];
+      if(!label) continue;
+      if(filters[f].querySelector('.y13-fcount')) continue;
+      var sp = document.createElement('span');
+      sp.className = 'y13-fcount';
+      sp.textContent = label;
+      filters[f].appendChild(sp);
+    }
+
+    var items = grid.children;
+    for(var it = 0; it < items.length; it++){
+      var el2 = items[it];
+      var locked = el2.classList.contains('locked') || !!el2.querySelector('.locked');
+      el2.classList.add(locked ? 'y13-off' : 'y13-on');
+    }
+  }
+
+  var pop = null;
+
+  function closePop(){
+    if(pop && pop.parentElement) pop.parentElement.removeChild(pop);
+    pop = null;
+  }
+
+  function defByImg(src){
+    var d = defs();
+    var s = String(src || '');
+    for(var i = 0; i < d.length; i++){
+      var dd = d[i];
+      if(!dd || !dd.img) continue;
+      var file = String(dd.img).split('/').pop();
+      if(file && s.indexOf(file) > -1) return dd;
+    }
+    return null;
+  }
+
+  function openPop(anchor, imgSrc, owner, isSelf){
+    closePop();
+    var dd = defByImg(imgSrc);
+    if(!dd) return;
+    var box = document.createElement('div');
+    box.className = 'y13-pop';
+    box.innerHTML =
+      '<button class="y13-pop-x" type="button" aria-label="Close">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' +
+      '</button>' +
+      '<img alt="">' +
+      '<h4></h4><p></p><div class="y13-pop-own"></div>';
+    box.querySelector('img').setAttribute('src', imgSrc);
+    box.querySelector('h4').textContent = T(dd.en || dd.id, dd.tr || dd.en || dd.id);
+    box.querySelector('p').textContent = T(dd.descEn || '', dd.descTr || dd.descEn || '');
+    box.querySelector('.y13-pop-own').textContent = isSelf
+      ? T('Your badge', 'Senin rozetin')
+      : T((owner || 'Friend') + "'s badge", (owner || 'Arkadaş') + '’in rozeti');
+    document.body.appendChild(box);
+    var r = anchor.getBoundingClientRect();
+    var w = box.offsetWidth, h = box.offsetHeight;
+    var left = r.left + r.width / 2 - w / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+    var top = r.bottom + 8;
+    if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    box.style.left = left + 'px';
+    box.style.top = top + 'px';
+    pop = box;
+    box.querySelector('.y13-pop-x').addEventListener('click', function(ev){
+      ev.stopPropagation();
+      closePop();
+    });
+  }
+
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if(!t || !t.closest) return;
+    if(t.closest('.y13-pop')) return;
+    var badge = t.closest('.y13-badge, .pf-bslot');
+    if(badge){
+      var img = badge.tagName === 'IMG' ? badge : badge.querySelector('img');
+      if(!img) return;
+      var card = badge.closest('.y13-card');
+      var nb = card ? card.querySelector('.y9-name b') : null;
+      var owner = nb ? (nb.textContent || '').trim() : '';
+      var isSelf = card ? !!card.querySelector('.y9-self') : true;
+      e.preventDefault();
+      e.stopPropagation();
+      openPop(badge, img.getAttribute('src') || '', owner, isSelf);
+      return;
+    }
+    closePop();
+  }, true);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){ closePop(); return; }
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    var t = e.target;
+    if(!t || !t.closest) return;
+    var badge = t.closest('.y13-badge, .pf-bslot');
+    if(!badge) return;
+    var img = badge.tagName === 'IMG' ? badge : badge.querySelector('img');
+    if(!img) return;
+    var card = badge.closest('.y13-card');
+    var nb = card ? card.querySelector('.y9-name b') : null;
+    var owner = nb ? (nb.textContent || '').trim() : '';
+    var isSelf = card ? !!card.querySelector('.y9-self') : true;
+    e.preventDefault();
+    openPop(badge, img.getAttribute('src') || '', owner, isSelf);
+  });
+
+  var timer = null;
+
+  function enhance(){
+    try{
+      syncFriends();
+      decorateCards();
+      decorateModal();
+    }catch(e){}
+  }
+
+  function schedule(){
+    if(timer) clearTimeout(timer);
+    timer = setTimeout(enhance, 180);
+  }
+
+  function boot(){
+    enhance();
+    try{
+      var mo = new MutationObserver(function(){ schedule(); });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }catch(e){}
+    try{
+      if(window.Y12Badges && typeof window.Y12Badges.refresh === 'function' && !window.Y12Badges.__y13){
+        var orig = window.Y12Badges.refresh;
+        window.Y12Badges.refresh = function(){
+          var r = orig.apply(this, arguments);
+          try{ syncFriends(); }catch(e){}
+          schedule();
+          return r;
+        };
+        window.Y12Badges.__y13 = true;
+      }
+    }catch(e){}
+    [400, 1200, 2500, 5000].forEach(function(ms){ setTimeout(enhance, ms); });
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
 </script>
 </body></html>
