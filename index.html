@@ -2410,18 +2410,22 @@ y6Draw=function(){
     y7Btn('cancel',r.code,y6t('cancel'))
   )).join('');
 
-  box.innerHTML=
+  const html=
     section(y6t('incoming'),incoming) +
-    section(y6t('ranking'),ranking) +
+    section(y6t('ranking'),ranking,`<div class="y6-seg">${pills}</div>`) +
     section(y6t('outgoing'),outgoing);
+  if(box.__y6html===html) return;
+  box.__y6html=html;
+  box.innerHTML=html;
 };
 
 y6List=async function(){
   if($('y6last')){
-    $('y6last').textContent=
-      `${y6t('last')}: ${y6When(y6Me.lastSyncAt)}`;
+    const y6lastTxt=`${y6t('last')}: ${y6When(y6Me.lastSyncAt)}`;
+    if($('y6last').textContent!==y6lastTxt) $('y6last').textContent=y6lastTxt;
   }
-  y6Draw();
+  const y6box=$('y6list');
+  if(!y6box || !y6box.firstElementChild) y6Draw();
   if(!y6On()) return;
   try{
     const r=await y6Rpc('yumai_get_friendships',{
@@ -2877,15 +2881,10 @@ y6Draw=function(){
     section(y6t('outgoing'),outgoing);
 };
 
-// ----- yüklenirken dönen ikon -----
+// ---- yüklenirken dönen ikon ----
 const y8List=y6List;
 y6List=async function(){
-  $('y6ref')?.classList.add('y6-spin');
-  try{
-    await y8List();
-  }finally{
-    $('y6ref')?.classList.remove('y6-spin');
-  }
+  await y8List();
 };
 
 // ----- sayfa düzeni -----
@@ -7515,19 +7514,10 @@ function y10Sig(){
 }
 async function y10RefreshList(){
   if(typeof y6List!=='function') return;
-  const box=document.getElementById('y6list');
-  const snap=box ? box.innerHTML : '';
-  const sig=y10Sig();
-  const act=document.activeElement;
-  const busy=!!(box && act && box.contains(act));
   try{
     await y6List();
   }catch(e){
     console.warn('yumai social list',e);
-    return;
-  }
-  if(box && !busy && y10Sig()===sig && box.innerHTML!==snap){
-    box.innerHTML=snap;
   }
 }
 
@@ -9845,16 +9835,15 @@ f9Refresh();
       var list = document.getElementById('y6list');
       if(!list) return;
 
-      /* 1) Motivasyon şeridi: silinmişse aynı yere geri koy */
+      /* 1) Motivasyon şeridi: yalnızca hiç yoksa oluştur (metni y13 yazar) */
       var mot = list.querySelector('.y13-motive');
       if(!mot){
         mot = document.createElement('div');
         mot.className = 'y13-motive';
-        var anchor = list.querySelector('.y6-sec, .y9-card');
+        var anchor = list.querySelector('.y9-card');
         if(anchor && anchor.parentNode === list) list.insertBefore(mot, anchor);
         else list.insertBefore(mot, list.firstChild);
       }
-      if(mot.textContent !== motiveText()) mot.textContent = motiveText();
 
       /* 2) Rozeti isim satırından alıp kelime sayısının soluna koy */
       var cards = list.querySelectorAll('.y9-card');
