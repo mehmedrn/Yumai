@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yumai-v13';
+const CACHE_NAME = 'yumai-v14';
 const PRECACHE_URLS = [
   './',
   './index.html',

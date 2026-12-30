@@ -2875,10 +2875,13 @@ y6Draw=function(){
     y8Btn('cancel',r.code,y6t('cancel'),'y6-btn y6-mute')
   )).join('');
 
-  box.innerHTML=
+  const html=
     section(y6t('incoming'),incoming) +
     section(y6t('ranking'),ranking,`<div class="y6-seg">${pills}</div>`) +
     section(y6t('outgoing'),outgoing);
+  if(box.__y6html===html) return;
+  box.__y6html=html;
+  box.innerHTML=html;
 };
 
 // ---- yüklenirken dönen ikon ----
@@ -3945,9 +3948,9 @@ y7Card=function(r,buttons,rankNo,details){
 
   const left=document.createElement('div');
   left.className='y9-left';
-  left.append(avatar);
   const rankBadge=card.querySelector('.y6-rank');
   if(rankBadge) left.append(rankBadge);
+  left.append(avatar);
 
   const self=r.code===y6Me.friendCode;
   const cat=Math.min(B.length,Math.max(1,Number(r.cat_id)||1))-1;
@@ -9102,7 +9105,7 @@ f9Refresh();
       try{
         var badge = friendBadgeHTML(r);
         if(badge && typeof html === 'string'){
-          var out = html.replace(/(<div class="y9-metric">)/, badge + '$1');
+          var out = html.replace('<div class="y9-metric">', badge + '<div class="y9-metric">');
           if(out === html) out = html.replace(/(<div class="y9-name">[\s\S]*?<\/b>)/, '$1' + badge);
           html = out;
         }
@@ -9284,13 +9287,14 @@ f9Refresh();
       if(!main) continue;
       var left = c.querySelector('.y9-left');
       var rk = c.querySelector('.y6-rank');
-      if(left && rk && rk.parentElement !== left){
+      if(left && rk && (rk.parentElement !== left || left.firstElementChild !== rk)){
         left.insertBefore(rk, left.firstChild);
       }
       var fm = c.querySelector('.y12-fmini');
       if(fm){
-        if(fm.parentElement !== main){
-          var met = main.querySelector('.y9-metric');
+        var met = main.querySelector('.y9-metric');
+        var okPos = fm.parentElement === main && (!met || fm.nextElementSibling === met);
+        if(!okPos){
           if(met) main.insertBefore(fm, met);
           else main.appendChild(fm);
         }
@@ -9664,14 +9668,22 @@ f9Refresh();
   }
 
   function boot(){
+    try{
+      var d0 = window.y6Draw;
+      if(typeof d0 === 'function' && !d0.__y13){
+        var dw = function(){
+          var r = d0.apply(this, arguments);
+          try{ decorate(); }catch(e){}
+          return r;
+        };
+        dw.__y13 = true;
+        window.y6Draw = dw;
+      }
+    }catch(e){}
     enhance();
     try{
-      var host = document.getElementById('m') || document.body;
-      var mo = new MutationObserver(function(){
-        if(y13busy) return;
-        schedule();
-      });
-      mo.observe(host, { childList: true, subtree: true });
+      var mo = new MutationObserver(function(){ schedule(); });
+      mo.observe(document.body, { childList: true, subtree: true });
     }catch(e){}
     try{
       if(window.Y12Badges && typeof window.Y12Badges.refresh === 'function' && !window.Y12Badges.__y13){
@@ -9854,6 +9866,7 @@ f9Refresh();
         var badge = card.querySelector('.y9-name .y12-fmini, .y9-name .y13-badge');
         if(!badge) continue;
         var metric = main.querySelector('.y9-metric');
+        if(badge.parentNode === main && (!metric || badge.nextElementSibling === metric)) continue;
         if(metric && metric.parentNode === main) main.insertBefore(badge, metric);
         else main.appendChild(badge);
       }
