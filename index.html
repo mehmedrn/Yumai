@@ -3448,6 +3448,14 @@ document.head.insertAdjacentHTML('beforeend',`
   min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-size:1.05rem;font-weight:800
 }
+.y9-name img{
+  width:64px;height:64px;object-fit:contain;
+  background:transparent;border:0;border-radius:0;flex:none
+}
+.y9-name span:has(img){
+  width:auto;height:auto;border:0;border-radius:0;
+  background:transparent;overflow:visible;flex:none
+}
 .y9-self{
   flex:none;padding:0 .4rem;border-radius:999px;
   background:#E07A2B;color:#fff;font-size:.65rem;font-weight:800
@@ -8363,8 +8371,7 @@ f9Refresh();
     var on = !!s.unlocked[feat.id];
     var count = 0;
     for(var j=0;j<DEFS.length;j++) if(s.unlocked[DEFS[j].id]) count++;
-    return '<span class="pf-bslot-pic' + (on ? '' : ' locked') + '">' + iconHTML(feat) + '</span>' +
-           '<span class="pf-bslot-n">' + count + ' / ' + DEFS.length + '</span>';
+    return '<span class="pf-bslot-pic' + (on ? '' : ' locked') + '">' + iconHTML(feat) + '</span>';
   }
   function mount(){
     var host = document.getElementById('m');
@@ -8557,8 +8564,9 @@ f9Refresh();
       '.y12-dmeta{font-size:12px;font-weight:700;color:#8A6A4E}',
       '.y12-feat{width:100%;margin-top:14px;padding:12px;border:0;border-radius:999px;background:#C8611B;color:#fff;font-family:inherit;font-weight:800;font-size:14.5px;cursor:pointer}',
       '.y12-feat.on{background:#2E7D4F}',
-      '.pf-bslot{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:78px;padding:0;border:0;background:transparent;cursor:pointer;font-family:inherit}',
-      '.pf-bslot-pic{display:flex;align-items:center;justify-content:center;width:70px;height:70px}',
+      '.pf-bslot{flex:none;margin-left:auto;display:flex;align-items:center;justify-content:center;width:auto;padding:0;border:0;background:transparent;cursor:pointer;font-family:inherit}',
+      '.pf-bslot-pic{display:flex;align-items:center;justify-content:center;width:96px;height:96px}',
+      '.pf-bslot-n{display:none}',
       '.pf-bslot-pic img{width:100%;height:100%;object-fit:contain;background:transparent;border:0;border-radius:0;display:block}',
       '.pf-bslot-pic .y12-em{font-size:38px}',
       '.pf-bslot-pic.locked img,.pf-bslot-pic.locked .y12-em{filter:grayscale(1);opacity:.45}',
