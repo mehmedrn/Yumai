@@ -1034,6 +1034,7 @@ function normalize(raw){
   s.runs=yNum(o.runs,0);
   s.set=yArr(o.set).filter(k=>by[k]);
   s.used=yArr(o.used).filter(k=>by[k]);
+  if(s.set.length<12) s.set=[];
   if('days' in o) s.days=yArr(o.days);
   if('times' in o && !Array.isArray(o.times)) delete s.times;
   if('n' in o && !Number.isFinite(+o.n)) delete s.n;
